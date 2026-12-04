@@ -2519,7 +2519,7 @@ window.addEventListener("DOMContentLoaded", () => {
     .bindTooltip(hubLabelHtml(hubLabelText("KHH")), { permanent:true, direction:"right", offset:[7,0] });
   hubMarkers["MU_PVG"] = L.circleMarker(HUB_COORDS.PVG, { radius:8, color:"#d10000", fillColor:"#d10000", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("PVG")), { permanent:true, direction:"right", offset:[9,0] });
-  ["SHA","NKG","NGB","WUH","TAO","TFU","KMG","XIY","PKX"].forEach(origin => {
+  ["SHA","NKG","NGB","WUH","TAO","TFU","KMG","XIY","PKX","FOC"].forEach(origin => {
     hubMarkers[`MU_${origin}`] = L.circleMarker(HUB_COORDS[origin], { radius:6, color:"#d10000", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
       .bindTooltip(hubLabelHtml(hubLabelText(origin)), { permanent:true, direction:"right", offset:[7,0] });
   });
@@ -2708,7 +2708,7 @@ function showAirline(id) {
     });
   }
   if (id === "MU") {
-    ["SHA","NKG","NGB","WUH","TAO","TFU","KMG","XIY","PKX"].forEach(o => {
+    ["SHA","NKG","NGB","WUH","TAO","TFU","KMG","XIY","PKX","FOC"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MU_${o}`];
       if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);

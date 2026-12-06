@@ -1,0 +1,153 @@
+# Poll AeroRoutes for airlines already in airline-data.js.
+# Hits are appended on the orphan branch `route-watch`, not on main, so a
+# run every few hours does not rebuild GitHub Pages or clutter main's history.
+# The branch holds the log (and a short README) and is created on the first
+# run that finds something new.
+
+name: AeroRoutes watch
+
+on:
+  schedule:
+    # The public feed keeps about 20 items, roughly the last 21 hours.
+    # Every 6 hours stays inside that window when a run is delayed.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: route-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Check airline matcher
+        run: python3 scripts/route_watch.py --self-test --airline-data airline-data.js
+
+      - name: Load hits already stored on route-watch
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/route-watch
+          set +e
+          git ls-remote --exit-code --heads origin route-watch >/dev/null
+          remote_status=$?
+          set -e
+          if [ "$remote_status" -eq 0 ]; then
+            git fetch origin refs/heads/route-watch:refs/remotes/origin/route-watch
+            if git cat-file -e origin/route-watch:data/aeroroutes-hits.jsonl 2>/dev/null; then
+              git show origin/route-watch:data/aeroroutes-hits.jsonl > /tmp/route-watch/aeroroutes-hits.jsonl
+            else
+              echo "route-watch has no hits file yet."
+              : > /tmp/route-watch/aeroroutes-hits.jsonl
+            fi
+          elif [ "$remote_status" -eq 2 ]; then
+            echo "route-watch does not exist yet."
+            : > /tmp/route-watch/aeroroutes-hits.jsonl
+          else
+            echo "Could not check origin/route-watch (ls-remote status ${remote_status}). Not updating hits."
+            exit 1
+          fi
+
+      - name: Scan AeroRoutes
+        id: scan
+        run: |
+          python3 scripts/route_watch.py \
+            --airline-data airline-data.js \
+            --hits /tmp/route-watch/aeroroutes-hits.jsonl
+
+      - name: Commit new hits onto route-watch
+        if: "steps.scan.outputs.new_count != '0' && steps.scan.outputs.new_count != ''"
+        run: |
+          set -euo pipefail
+          src=/tmp/route-watch/aeroroutes-hits.jsonl
+          prev=/tmp/route-watch/previous.jsonl
+          rm -f "$prev"
+
+          if git cat-file -e origin/route-watch:data/aeroroutes-hits.jsonl 2>/dev/null; then
+            git show origin/route-watch:data/aeroroutes-hits.jsonl > "$prev"
+            python3 - << 'PY'
+          import pathlib, sys
+          new = pathlib.Path("/tmp/route-watch/aeroroutes-hits.jsonl").read_bytes()
+          old = pathlib.Path("/tmp/route-watch/previous.jsonl").read_bytes()
+          if new.startswith(old):
+              sys.exit(0)
+          if old and not old.endswith(b"\n") and new.startswith(old + b"\n"):
+              sys.exit(0)
+          print("Refusing to commit: existing hits are not a prefix of the new file.", file=sys.stderr)
+          sys.exit(1)
+          PY
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git show-ref --verify --quiet refs/remotes/origin/route-watch; then
+            git checkout -B route-watch origin/route-watch
+          else
+            git checkout --orphan route-watch
+            git read-tree --empty
+            cat > README.md << 'EOF'
+          # route-watch
+
+          Append-only AeroRoutes hits for airlines SkyDex already covers.
+          This branch is not published by GitHub Pages.
+
+          Each line of `data/aeroroutes-hits.jsonl` is one JSON object:
+          `title`, `link`, `pubDate`, `airlines` (IATA codes), `first_seen`.
+
+          Updated by `.github/workflows/route-watch.yml` on `main`.
+          EOF
+          fi
+
+          mkdir -p data
+          cp "$src" data/aeroroutes-hits.jsonl
+          git add -- data/aeroroutes-hits.jsonl
+          if ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+            git add -- README.md
+          fi
+
+          python3 - << 'PY'
+          import json
+          import pathlib
+          new_lines = pathlib.Path("/tmp/route-watch/aeroroutes-hits.jsonl").read_text(encoding="utf-8").splitlines()
+          old_links = set()
+          previous = pathlib.Path("/tmp/route-watch/previous.jsonl")
+          if previous.exists():
+              for line in previous.read_text(encoding="utf-8").splitlines():
+                  if not line.strip():
+                      continue
+                  try:
+                      old_links.add(json.loads(line).get("link"))
+                  except json.JSONDecodeError:
+                      pass
+          added = []
+          for line in new_lines:
+              if not line.strip():
+                  continue
+              obj = json.loads(line)
+              if obj.get("link") not in old_links:
+                  added.append(obj)
+          lines = [f"Record {len(added)} new AeroRoutes hit(s)", ""]
+          for obj in added:
+              codes = ", ".join(obj.get("airlines") or [])
+              lines.append(f"- [{codes}] {obj.get('title')}")
+          pathlib.Path("/tmp/route-watch/commit-message.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+          if not added:
+              raise SystemExit(0)
+          PY
+
+          if git diff --cached --quiet; then
+            echo "Hits file unchanged; not committing."
+            exit 0
+          fi
+          git commit -F /tmp/route-watch/commit-message.txt
+          git push origin HEAD:route-watch

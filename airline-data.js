@@ -2121,3 +2121,87 @@ delete window.applyAirFranceMinimalRoutes;
   seasonal.forEach(route => append(route, "SEASONAL"));
   suspended.forEach(route => append(route, "SUSPENDED"));
 })();
+
+// ─── 2026-12 路線更新：AeroRoutes 補抓（2026-09-22～2026-12-07）＋ IT／TG 官方來源查核 ───
+// 只做兩件事：(1) 新增航線（已有同 origin/iata 會直接報錯，不會重複）；
+// (2) 修改既有航線的指定欄位（改前會檢查舊值，對不上就報錯）。不刪資料，停飛一律標 SUSPENDED。
+// 手動還原提醒（資料沒有結束日欄位）：
+//   EY AUH–YYC 2027-10-15 起 frequency 4 → 7；
+//   JX TPE–SYD／TPE–AKL 2027-05-01 起 frequency 4 → 7；
+//   JX TPE–KIX 加班於 2027-03-27 結束，3/28 起 21 → 14；
+//   MU PVG–AKL 加班於 2027-02-20 結束，2/21 起 14 → 11；
+//   MU PVG–MEL 24 班於 2027-02-21 結束，2/22 起 24 → 21（AeroRoutes 平時班次）；
+//   MU PVG–AMS 12 班延長至 2027-03-27，3/28 起 12 → 7。
+(() => {
+  const airportAdds = [
+    ["BLA","巴塞隆納（委內瑞拉）","General José Antonio Anzoátegui International Airport","Venezuela",10.1111,-64.6922,"SOUTH_AMERICA"],
+    ["BNA","納什維爾","Nashville International Airport","USA",36.1245,-86.6782,"NORTH_AMERICA"],
+    ["SNN","香農","Shannon Airport","Ireland",52.702,-8.9248,"EUROPE"],
+  ];
+  airportAdds.forEach(([iata,city,airportName,country,lat,lon,region]) => {
+    if (!window.AIRPORT_MASTER[iata]) window.AIRPORT_MASTER[iata] = { city, airportName, country, coords:[lat,lon], region };
+  });
+
+  const additions = [
+    { iata:"SYD", city:"雪梨", airportName:"Sydney Kingsford Smith Airport", country:"Australia", coords:[-33.9399,151.1753], region:"OCEANIA", frequency:4, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["JX183"], origin:"TPE", airline:"JX", alliance:"Independent", status:"SCHEDULED", effectiveDate:"2027-03-23" },
+    { iata:"AKL", city:"奧克蘭", airportName:"Auckland Airport", country:"New Zealand", coords:[-37.0082,174.785], region:"OCEANIA", frequency:4, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["JX183"], origin:"TPE", airline:"JX", alliance:"Independent", status:"SCHEDULED", effectiveDate:"2027-03-23", nonstop:false, stops:["SYD"] },
+    { iata:"EWR", city:"紐約紐華克", airportName:"Newark Liberty International Airport", country:"USA", coords:[40.6895,-74.1745], region:"NORTH_AMERICA", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["KE97"], origin:"ICN", airline:"KE", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-05-22" },
+    { iata:"SIN", city:"新加坡", airportName:"Singapore Changi Airport", country:"Singapore", coords:[1.3644,103.9915], region:"SOUTHEAST_ASIA", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["VN691"], origin:"DAD", airline:"VN", alliance:"SkyTeam", status:"ACTIVE", nonstop:true, stops:[] },
+    { iata:"HGH", city:"杭州", airportName:"Hangzhou Xiaoshan International Airport", country:"China", coords:[30.2295,120.4344], region:"CHINA", frequency:4, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["VN552","VN558"], origin:"HAN", airline:"VN", alliance:"SkyTeam", status:"ACTIVE", nonstop:true, stops:[] },
+    { iata:"AMD", city:"阿默達巴德", airportName:"Sardar Vallabhbhai Patel International Airport", country:"India", coords:[23.0772,72.6347], region:"SOUTH_ASIA", frequency:4, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["VN969"], origin:"HAN", airline:"VN", alliance:"SkyTeam", status:"ACTIVE", nonstop:true, stops:[] },
+    { iata:"DEL", city:"新德里", airportName:"Indira Gandhi International Airport", country:"India", coords:[28.5562,77.1], region:"SOUTH_ASIA", frequency:5, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["BR367"], origin:"TPE", airline:"BR", alliance:"Star Alliance", status:"ACTIVE" },
+    { iata:"BLA", city:"巴塞隆納（委內瑞拉）", airportName:"General José Antonio Anzoátegui International Airport", country:"Venezuela", coords:[10.1111,-64.6922], region:"SOUTH_AMERICA", frequency:3, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["AA3775"], origin:"MIA", airline:"AA", alliance:"oneworld", status:"SCHEDULED", effectiveDate:"2027-01-15" },
+    { iata:"SAN", city:"聖地牙哥", airportName:"San Diego International Airport", country:"USA", coords:[32.7336,-117.1897], region:"NORTH_AMERICA", frequency:3, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["AF058"], origin:"CDG", airline:"AF", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-05-03", nonstop:true, stops:[] },
+    { iata:"BNA", city:"納什維爾", airportName:"Nashville International Airport", country:"USA", coords:[36.1245,-86.6782], region:"NORTH_AMERICA", frequency:3, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["AF046"], origin:"CDG", airline:"AF", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-05-14", nonstop:true, stops:[] },
+    { iata:"SOF", city:"索菲亞", airportName:"Sofia Airport", country:"Bulgaria", coords:[42.6964,23.4177], region:"EUROPE", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"AMS", airline:"KL", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-03-28", nonstop:true, stops:[] },
+    { iata:"MXP", city:"米蘭", airportName:"Milan Malpensa Airport", country:"Italy", coords:[45.6306,8.7281], region:"EUROPE", frequency:2, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"AMS", airline:"KL", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-03-28", nonstop:true, stops:[] },
+    { iata:"SNN", city:"香農", airportName:"Shannon Airport", country:"Ireland", coords:[52.702,-8.9248], region:"EUROPE", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"AMS", airline:"KL", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-03-28", nonstop:true, stops:[] },
+    { iata:"OKA", city:"沖繩那霸", airportName:"Naha Airport", country:"Japan", coords:[26.2064,127.646], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT793"], origin:"RMQ", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"CTS", city:"札幌新千歲", airportName:"New Chitose Airport", country:"Japan", coords:[42.7752,141.6923], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"SDJ", city:"仙台", airportName:"Sendai Airport", country:"Japan", coords:[38.1397,140.917], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT772"], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"NRT", city:"東京成田", airportName:"Narita International Airport", country:"Japan", coords:[35.772,140.3929], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT280"], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"NGO", city:"名古屋", airportName:"Chubu Centrair International Airport", country:"Japan", coords:[34.8584,136.8054], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"KIX", city:"大阪關西", airportName:"Kansai International Airport", country:"Japan", coords:[34.4347,135.244], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT284"], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"DAD", city:"峴港", airportName:"Da Nang International Airport", country:"Vietnam", coords:[16.0439,108.1994], region:"SOUTHEAST_ASIA", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT585"], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+  ];
+  additions.forEach(route => {
+    const list = window.AIRLINE_DATA[route.airline];
+    if (!list) throw new Error(`2026-12 update: unknown airline ${route.airline}`);
+    if (list.some(r => r.origin === route.origin && r.iata === route.iata)) {
+      throw new Error(`2026-12 update: duplicate route ${route.airline} ${route.origin}-${route.iata}`);
+    }
+    list.push(route);
+  });
+
+  // [airline, origin, iata, 舊值（用來檢查）, 新值]
+  const patches = [
+    ["EY","AUH","SLL",{ status:"ACTIVE" },{ status:"SUSPENDED", resumeDate:"2027-06-24" }],
+    ["AF","CDG","DEN",{ status:"SEASONAL" },{ status:"SUSPENDED" }],
+    ["EY","AUH","DAM",{ frequency:4 },{ frequency:7, flightNumbers:["EY561"] }],
+    ["EY","AUH","YYC",{ status:"SCHEDULED" },{ status:"ACTIVE" }],
+    ["AF","CDG","GIG",{ frequency:10 },{ frequency:14, effectiveDate:"2026-12-21" }],
+    ["JX","TPE","KIX",{ frequency:14 },{ frequency:21, flightNumbers:["JX820","JX822","JX824"], effectiveDate:"2027-01-15" }],
+    ["MU","PVG","AKL",{ frequency:11 },{ frequency:14, flightNumbers:["MU779","MU745","MU7281"], effectiveDate:"2027-01-23" }],
+    ["MU","PVG","MEL",{ frequency:10 },{ frequency:24, flightNumbers:["MU737","MU739","MU773","MU7561"], effectiveDate:"2027-01-22" }],
+    ["IT","KHH","ISG",{ status:"SCHEDULED" },{ status:"ACTIVE" }],
+    ["IT","KHH","KMQ",{ status:"SCHEDULED" },{ status:"ACTIVE" }],
+    ["TG","BKK","DAD",{ frequency:null },{ frequency:14, flightNumbers:["TG558","TG594"] }],
+    ["TG","BKK","XMN",{ frequency:null },{ frequency:4, flightNumbers:["TG610"] }],
+    ["TG","BKK","VTE",{ frequency:null },{ frequency:21 }],
+    ["TG","BKK","RGN",{ frequency:null },{ frequency:21 }],
+    ["TG","BKK","SAI",{ frequency:null },{ frequency:7 }],
+    ["TG","BKK","AMS",{ frequency:null },{ frequency:7 }],
+    ["TG","BKK","MUC",{ frequency:null },{ frequency:10 }],
+    ["TG","BKK","ZRH",{ frequency:null },{ frequency:11 }],
+    ["TG","BKK","CDG",{ frequency:null },{ frequency:14 }],
+  ];
+  patches.forEach(([airline, origin, iata, expected, changes]) => {
+    const matches = window.AIRLINE_DATA[airline].filter(r => r.origin === origin && r.iata === iata);
+    if (matches.length !== 1) throw new Error(`2026-12 update: ${airline} ${origin}-${iata} matched ${matches.length} routes`);
+    const route = matches[0];
+    Object.entries(expected).forEach(([field, value]) => {
+      if (route[field] !== value) throw new Error(`2026-12 update: ${airline} ${origin}-${iata} ${field} is ${route[field]}, expected ${value}`);
+    });
+    Object.assign(route, changes, { lastUpdated:"2026-12" });
+  });
+})();

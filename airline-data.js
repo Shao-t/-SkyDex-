@@ -1428,6 +1428,31 @@ window.applyAirFranceMinimalRoutes = () => {
       };
     })
   );
+
+  window.AIRLINE_DATA.CX.push({
+    iata: "HRB",
+    city: "哈爾濱",
+    airportName: "Harbin Taiping International Airport",
+    country: "China",
+    coords: [45.6234, 126.2503],
+    region: "CHINA",
+    frequency: 4,
+    frequencyType: "weekly",
+    lastUpdated: "2026-12",
+    flightNumbers: ["CX908", "CX941"],
+    origin: "HKG",
+    airline: "CX",
+    alliance: "oneworld",
+    nonstop: true,
+    status: "SCHEDULED",
+    effectiveDate: "2027-01-08",
+  });
+
+  const madRoute = window.AIRLINE_DATA.CX.find(route => route.origin === "HKG" && route.iata === "MAD");
+  if (!madRoute) throw new Error("CX HKG-MAD route missing");
+  madRoute.frequency = 7;
+  madRoute.lastUpdated = "2026-12";
+  madRoute.flightNumbers = ["CX298", "CX297", "CX372", "CX315"];
 })();
 
 // ─── 廈門航空 MF：三大基地國際／地區直飛航線 ─────────────────────────────

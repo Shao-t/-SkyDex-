@@ -1087,7 +1087,7 @@ window.AIRLINE_DATA = {
 
   // ─── 台灣虎航 IT ──────────────────────────────────────────────────────────
   IT: [
-    { iata:"AKJ", city:"旭川", airportName:"Asahikawa Airport", country:"Japan", coords:[43.6708,142.4477], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-07", flightNumbers:[], origin:"TPE", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"AKJ", city:"旭川", airportName:"Asahikawa Airport", country:"Japan", coords:[43.6708,142.4477], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"TPE", airline:"IT", alliance:"Independent", status:"SUSPENDED" },
     { iata:"CTS", city:"札幌新千歲", airportName:"New Chitose Airport", country:"Japan", coords:[42.7752,141.6923], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-07", flightNumbers:[], origin:"TPE", airline:"IT", alliance:"Independent", status:"ACTIVE" },
     { iata:"HKD", city:"函館", airportName:"Hakodate Airport", country:"Japan", coords:[41.77,140.822], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-07", flightNumbers:[], origin:"TPE", airline:"IT", alliance:"Independent", status:"ACTIVE" },
     { iata:"AXT", city:"秋田", airportName:"Akita Airport", country:"Japan", coords:[39.6156,140.2186], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-07", flightNumbers:[], origin:"TPE", airline:"IT", alliance:"Independent", status:"ACTIVE" },

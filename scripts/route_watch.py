@@ -45,6 +45,7 @@ ALIASES: dict[str, list[str]] = {
     "KL": ["KLM"],
     "NH": ["All Nippon", "ANA"],
     "TG": ["Thai Airways"],
+    "MM": ["Peach"],
 }
 
 # "THAI" in all caps is the Thai Airways brand. A case-insensitive "Thai"
@@ -434,7 +435,7 @@ def self_test(airline_data: Path) -> int:
 
     airlines = load_airlines(airline_data)
     codes = [airline.code for airline in airlines]
-    required = ["JX", "BR", "CI", "MU", "GK", "EY", "IT", "KE", "MF", "TK", "CX", "AF", "KL", "NH", "VN", "TG", "AA"]
+    required = ["JX", "BR", "CI", "MU", "GK", "EY", "IT", "KE", "MF", "TK", "CX", "AF", "KL", "NH", "VN", "TG", "AA", "MM"]
     check(set(required) <= set(codes), f"missing airlines: {set(required) - set(codes)}")
     for code in set(ALIASES) | set(CASE_SENSITIVE_ALIASES):
         check(code in codes, f"alias target {code} not in AIRLINE_META")
@@ -476,6 +477,10 @@ def self_test(airline_data: Path) -> int:
         ("American Airlines Dallas expansion", ["AA"]),
         ("extra AA miles on AAdvantage", []),
         ("switching to Turkish Airlines 737-800", ["TK"]),
+        ("Peach Aviation adds Osaka Kansai – Taipei", ["MM"]),
+        ("Peach adds Narita – Seoul Incheon", ["MM"]),
+        ("peach aviation NS27 domestic network", ["MM"]),
+        ("Peachtree Airlines resumes service", []),
     ]
     for text, want in cases:
         got = match_codes(text, matchers)

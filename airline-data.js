@@ -48,6 +48,7 @@ window.AIRLINE_META = {
   VN: { legalName:"越南國家航空公司", commercialName:"Vietnam Airlines", shortName:"越南航空", fullName:"Vietnam Airlines", hub:"HAN", alliance:"SkyTeam", color:"#0072BC", colorDim:"rgba(0,114,188,0.35)", hubCoords:[21.2212,105.8072] },
   TG: { legalName:"Thai Airways International Public Company Limited", commercialName:"Thai Airways International", shortName:"泰國航空", fullName:"Thai Airways International", hub:"BKK", alliance:"Star Alliance", color:"#5C2D91", colorDim:"rgba(92,45,145,0.35)", hubCoords:[13.69,100.7501] },
   AA: { legalName:"American Airlines, Inc.", commercialName:"American Airlines", shortName:"美國航空", fullName:"American Airlines", hub:"DFW", alliance:"oneworld", color:"#C8102E", colorDim:"rgba(200,16,46,0.35)", hubCoords:[32.8998,-97.0403] },
+  MM: { legalName:"樂桃航空株式會社", commercialName:"Peach Aviation", shortName:"樂桃航空", fullName:"Peach Aviation", hub:"KIX", alliance:"Independent", color:"#E4007F", colorDim:"rgba(228,0,127,0.35)", hubCoords:[34.4347,135.244] },
 };
 
 window.AIRPORT_MASTER = {
@@ -2203,5 +2204,85 @@ delete window.applyAirFranceMinimalRoutes;
       if (route[field] !== value) throw new Error(`2026-12 update: ${airline} ${origin}-${iata} ${field} is ${route[field]}, expected ${value}`);
     });
     Object.assign(route, changes, { lastUpdated:"2026-12" });
+  });
+})();
+
+// ─── 樂桃航空 MM：2026 冬季班表（2026-10-25～2027-03-27）全部航線 ─────────────────
+// 來源：Peach 官方新聞稿（2026-08-21，23 條國內＋16 條國際）、Peach 官方 2026-10-21 版國內／國際班表 PDF、
+//       ANA HD 下半年班表修正（2026-08-18，國際線每週往復班次與航班號、國內暫停與減班）。
+// 多起點規則：兩端都是 Peach 基地時，起點依 KIX > NRT > NGO > CTS > FUK > OKA 擇一（每條航線只出現一次）。
+// 班次單位：每週來回。國際線有範圍（例如 0～7）者取上限；國內線只填官方有明確數字者（KIX–CTS／KIX–OKA 用「標準班表」日往復×7，
+// NRT–ISG 為 2027-02-20 前每日 1 往復）。其餘國內線 frequency 留空，航班號留空。
+// 暫停：KIX–KUH、KIX–MMB 於冬季班表整季（10/25～3/27）暫停，官方未公布復航日，所以不寫 resumeDate。
+// 手動還原／複查提醒（資料沒有結束日欄位）：
+//   MM NRT–ISG 2027-02-21 起 frequency 7 → 14（每日 2 往復）；
+//   2027-03-28 起進入夏季班表，整個 MM 路線清單要依官方夏季班表複查（已知 2026-11-19 只先開賣 9 條國際線）；
+//   KIX–KUH、KIX–MMB 3/28 後是否復航待官方公布。
+(() => {
+  window.AIRLINE_DATA.MM = window.AIRLINE_DATA.MM || [];
+
+  const airportAdds = [
+    ["ASJ", "奄美", "Amami Airport", "Japan", 28.4306, 129.713, "JAPAN"],
+  ];
+  airportAdds.forEach(([iata, city, airportName, country, lat, lon, region]) => {
+    if (!window.AIRPORT_MASTER[iata]) window.AIRPORT_MASTER[iata] = { city, airportName, country, coords:[lat, lon], region };
+  });
+
+  // [origin, iata, status, frequency, flightNumbers]
+  const routes = [
+    // ── 國際線 16（班次與航班號：ANA HD 2026-08-18＋Peach 官方班表 2026-10-21）──
+    ["KIX","ICN","ACTIVE",33,["MM701","MM714","MM705","MM706","MM709","MM710","MM711","MM712","MM713","MM716"]],
+    ["KIX","GMP","ACTIVE",28,["MM735","MM736","MM737","MM738","MM739","MM740","MM743","MM744"]],
+    ["KIX","TPE","ACTIVE",28,["MM023","MM024","MM025","MM026","MM027","MM028","MM029","MM030"]],
+    ["KIX","KHH","ACTIVE",7,["MM031","MM032"]],
+    ["KIX","HKG","ACTIVE",19,["MM063","MM064","MM067","MM068","MM069","MM060"]],
+    ["KIX","PVG","ACTIVE",7,["MM079","MM080"]],
+    ["KIX","BKK","ACTIVE",7,["MM091","MM092"]],
+    ["KIX","SIN","ACTIVE",7,["MM773","MM774"]],
+    ["NRT","ICN","ACTIVE",7,["MM641","MM642"]],
+    ["NRT","TPE","ACTIVE",28,["MM621","MM628","MM623","MM626","MM625","MM622","MM627","MM620"]],
+    ["HND","ICN","ACTIVE",7,["MM809","MM808"]],
+    ["HND","TPE","ACTIVE",7,["MM859","MM860"]],
+    ["HND","PVG","ACTIVE",7,["MM877","MM876"]],
+    ["NGO","TPE","ACTIVE",7,["MM723","MM724"]],
+    ["NGO","GMP","ACTIVE",14,["MM763","MM764","MM767","MM768"]],
+    ["OKA","TPE","ACTIVE",21,["MM921","MM922","MM925","MM926","MM929","MM930"]],
+    // ── 國內線 23（Peach 官方新聞稿 2026-08-21＋官方國內班表 2026-10-21）──
+    ["CTS","OKA","ACTIVE",null,[]],
+    ["CTS","SDJ","ACTIVE",null,[]],
+    ["CTS","FUK","ACTIVE",null,[]],
+    ["NRT","CTS","ACTIVE",null,[]],
+    ["NRT","FUK","ACTIVE",null,[]],
+    ["NRT","ASJ","ACTIVE",null,[]],
+    ["NRT","OKA","ACTIVE",null,[]],
+    ["NRT","ISG","ACTIVE",7,[]],
+    ["NGO","CTS","ACTIVE",null,[]],
+    ["NGO","SDJ","ACTIVE",null,[]],
+    ["NGO","OKA","ACTIVE",null,[]],
+    ["KIX","NRT","ACTIVE",null,[]],
+    ["KIX","CTS","ACTIVE",42,[]],
+    ["KIX","SDJ","ACTIVE",null,[]],
+    ["KIX","FUK","ACTIVE",null,[]],
+    ["KIX","NGS","ACTIVE",null,[]],
+    ["KIX","KMI","ACTIVE",null,[]],
+    ["KIX","KOJ","ACTIVE",null,[]],
+    ["KIX","ASJ","ACTIVE",null,[]],
+    ["KIX","OKA","ACTIVE",28,[]],
+    ["KIX","ISG","ACTIVE",null,[]],
+    ["FUK","OKA","ACTIVE",null,[]],
+    ["FUK","ISG","ACTIVE",null,[]],
+    // ── 國內暫停 2（冬季班表整季暫停；官方未公布復航日，不寫 resumeDate）──
+    ["KIX","KUH","SUSPENDED",null,[]],
+    ["KIX","MMB","SUSPENDED",null,[]],
+  ];
+
+  const existing = new Set(window.AIRLINE_DATA.MM.map(route => `${route.origin}:${route.iata}`));
+  routes.forEach(([origin, iata, status, frequency, flightNumbers]) => {
+    const key = `${origin}:${iata}`;
+    if (existing.has(key)) throw new Error(`MM duplicate route: ${key}`);
+    const airport = window.AIRPORT_MASTER[iata];
+    if (!airport) throw new Error(`MM route airport missing from AIRPORT_MASTER: ${iata}`);
+    window.AIRLINE_DATA.MM.push({ iata, ...airport, frequency, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers, origin, airline:"MM", alliance:"Independent", status });
+    existing.add(key);
   });
 })();

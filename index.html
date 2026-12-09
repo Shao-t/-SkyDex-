@@ -1833,8 +1833,11 @@ function routeRows(d, id) {
         const routeType = stops.length
           ? `${t("viaPrefix")} ${stops.map(airportRouteLabel).join(listSep())}`
           : t("nonstop");
-        const availability = pattern.status === "SCHEDULED"
-          ? ` · ${pattern.effectiveDate ? `${pattern.effectiveDate} ${t("effectiveFromSuffix")}` : t("comingSoon")}`
+        const patternStatus = pattern.status || d.status || "ACTIVE";
+        const patternDate = patternEffectiveDate(pattern, d);
+        const shownPatternStatus = displayStatus(patternStatus, patternDate);
+        const availability = shownPatternStatus === "SCHEDULED"
+          ? ` · ${patternDate ? `${patternDate} ${t("effectiveFromSuffix")}` : t("comingSoon")}`
           : pattern.status === "SEASONAL" ? ` ${t("seasonalSuffix")}` : "";
         rows.splice(rows.length - 1, 0, [flights, `${routeType}${availability} · ${metrics.distanceKm.toLocaleString()} km · ${formatFlightMinutes(metrics.totalMinutes)}`]);
       });
@@ -1849,9 +1852,10 @@ function routeRows(d, id) {
   }
 
   if (d.origin && d.origin !== (meta.hub || "TPE")) rows.push([t("departureHub"), hubLabelText(d.origin)]);
-  if (d.status === "SUSPENDED") rows.unshift([t("statusLabel"), t("suspendedStatus")]);
-  else if (d.status === "SEASONAL") rows.unshift([t("statusLabel"), t("seasonalStatus")]);
-  else if (d.status === "SCHEDULED") {
+  const shownStatus = displayStatus(d.status, d.effectiveDate);
+  if (shownStatus === "SUSPENDED") rows.unshift([t("statusLabel"), t("suspendedStatus")]);
+  else if (shownStatus === "SEASONAL") rows.unshift([t("statusLabel"), t("seasonalStatus")]);
+  else if (shownStatus === "SCHEDULED") {
     rows.unshift(
       [t("statusLabel"), t("scheduledStatus")],
       [t("effectiveDate"), d.effectiveDate || t("tbd")]
@@ -2054,7 +2058,7 @@ function openRoutePopup(d, id, showPopup = true) {
     // 線型只表達是否已開航：現役直飛與中停航段皆為實線，尚未開航為虛線。
     // servicePatterns 可個別覆寫狀態；未覆寫時沿用整條航線的狀態。
     const patternStatus = pattern.status || d.status || "ACTIVE";
-    const isScheduled = patternStatus === "SCHEDULED";
+    const isScheduled = displayStatus(patternStatus, patternEffectiveDate(pattern, d)) === "SCHEDULED";
     const line = L.polyline(routePatternArc(d, id, pattern), {
       color: meta.color || "#000",
       weight: index === 0 ? 2 : 1.8,
@@ -2267,10 +2271,24 @@ const routeFilters = {
 };
 let filterPanelOpen = false;
 
+// 顯示用狀態，不改寫資料裡的 status。
+// SCHEDULED 且 effectiveDate 存在，並且是今天或更早（todayISO 的本地日，YYYY-MM-DD 字串比較）→ 當成 ACTIVE。
+// 日期還在未來，或沒有 effectiveDate → 維持原狀態（即將開航）。
+function displayStatus(status, effectiveDate) {
+  if (status === "SCHEDULED" && effectiveDate && effectiveDate <= todayISO()) return "ACTIVE";
+  return status;
+}
+// 航段沒有自己的 status 時，日期用航段 effectiveDate，沒有才用航線的。
+// 航段自己覆寫 status（含 SCHEDULED）時，只用航段自己的 effectiveDate。
+function patternEffectiveDate(pattern, route) {
+  if (pattern && pattern.status) return pattern.effectiveDate;
+  return (pattern && pattern.effectiveDate) || (route && route.effectiveDate);
+}
 function routeStatusKey(d) {
-  if (d && d.status === "SUSPENDED") return "SUSPENDED";
-  if (d && d.status === "SEASONAL") return "SEASONAL";
-  if (d && d.status === "SCHEDULED") return "SCHEDULED";
+  const status = displayStatus(d && d.status, d && d.effectiveDate);
+  if (status === "SUSPENDED") return "SUSPENDED";
+  if (status === "SEASONAL") return "SEASONAL";
+  if (status === "SCHEDULED") return "SCHEDULED";
   return "ACTIVE";
 }
 const REGION_LABEL_FALLBACK_EN = {

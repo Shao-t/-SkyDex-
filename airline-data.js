@@ -2286,3 +2286,88 @@ delete window.applyAirFranceMinimalRoutes;
     existing.add(key);
   });
 })();
+// ─── 2026-12 MU 浦東（PVG）出發國內線：東航官方點名、網站原本沒有的 26 條 ─────────────
+// 範圍：只含 PVG 出發的中國大陸國內線；虹橋（SHA）出發的不在這次範圍。起點一律 PVG，不另建反向列。
+// 來源：東航官網新聞（ceair.com）與上交所月度營運公告（2026-01～2026-10 月公告、2026-10-26 冬春航季稿等）。
+// 營運公司：官方沒有逐線說明；上海航空（FM）營運的線照現有慣例也放在 MU。
+// flightNumbers 與 frequency 一律留空（官方沒有逐線班次）。
+// 經停線欄位寫法（只用檔案內既有欄位）：
+//   PVG–AEB（浦東—重慶—百色）：iata 為終點 AEB，nonstop:false、stops:["CKG"]（與 PVG–CMN 經 MRS 同寫法）。
+//   PVG–DLC：同一個 PVG→DLC 鍵合併直飛與「浦東—日照—大連」，用 servicePatterns 兩種型態（直飛、經 RIZ），不另建重複列。
+// 待 Shao 決定：PVG–NZH（滿洲里）狀態。2026-08-14 發布的 7 月營運公告說浦東—滿洲里「復航」；
+//   民航局 2026/27 冬春航季換季許可表（2026-10-23）列東航「上海=滿洲里」冬春注銷。兩份來源衝突，尚未決定。
+//   資料欄位不能留空，暫以最不下結論的既有狀態 SEASONAL 寫入（不是 ACTIVE，也不是 SUSPENDED），不代表已決定。
+//   Shao 決定後再用一行修改 status（可能是 ACTIVE 或 SUSPENDED）。
+// 這個版本沒有改 index.html：PVG 已有起點標記與 HUB_COORDS。英文介面沒有這 18 個機場的 AIRPORT_CITY_EN 英文城市名，
+//   英文模式會顯示中文城市名（與 BLA／BNA／SNN 現況相同）。
+(() => {
+  const airportAdds = [
+    ["JXA", "雞西", "Jixi Xingkaihu Airport", "China", 45.293, 131.193, "CHINA"],
+    ["TCZ", "騰衝", "Tengchong Tuofeng Airport", "China", 24.9381, 98.4858, "CHINA"],
+    ["LDS", "伊春", "Yichun Lindu Airport", "China", 47.7521, 129.0191, "CHINA"],
+    ["MXZ", "梅州", "Meizhou Meixian Changgangji International Airport", "China", 24.2634, 116.0979, "CHINA"],
+    ["HLD", "海拉爾", "Hulunbuir Hailar Airport", "China", 49.2086, 119.8223, "CHINA"],
+    ["ZFL", "昭蘇", "Zhaosu Tianma Airport", "China", 43.0885, 81.223, "CHINA"],
+    ["NZH", "滿洲里", "Manzhouli Xijiao Airport", "China", 49.5667, 117.33, "CHINA"],
+    ["BHY", "北海", "Beihai Fucheng Airport", "China", 21.5387, 109.2937, "CHINA"],
+    ["BPE", "秦皇島北戴河", "Qinhuangdao Beidaihe Airport", "China", 39.6664, 119.0614, "CHINA"],
+    ["KHG", "喀什", "Kashgar Laining International Airport", "China", 39.5423, 76.0202, "CHINA"],
+    ["LHW", "蘭州", "Lanzhou Zhongchuan International Airport", "China", 36.5152, 103.62, "CHINA"],
+    ["MIG", "綿陽", "Mianyang Nanjiao Airport", "China", 31.4281, 104.741, "CHINA"],
+    ["NBS", "長白山", "Changbaishan Airport", "China", 42.0669, 127.6022, "CHINA"],
+    ["TNA", "濟南", "Jinan Yaoqiang International Airport", "China", 36.8572, 117.216, "CHINA"],
+    ["AEB", "百色", "Baise Bama Airport", "China", 23.7206, 106.96, "CHINA"],
+    ["DNH", "敦煌", "Dunhuang Mogao International Airport", "China", 40.162, 94.8128, "CHINA"],
+    ["KWL", "桂林", "Guilin Liangjiang International Airport", "China", 25.2198, 110.0396, "CHINA"],
+    ["RIZ", "日照", "Rizhao Shanzihe Airport", "China", 35.405, 119.3244, "CHINA"],
+  ];
+  airportAdds.forEach(([iata, city, airportName, country, lat, lon, region]) => {
+    if (!window.AIRPORT_MASTER[iata]) window.AIRPORT_MASTER[iata] = { city, airportName, country, coords:[lat, lon], region };
+  });
+
+  // [iata, status, 額外欄位（只用既有欄位 nonstop/stops/servicePatterns）]
+  const routes = [
+    // 新開或復航 7
+    ["JXA", "ACTIVE"],
+    ["TCZ", "ACTIVE"],
+    ["LDS", "ACTIVE"],
+    ["MXZ", "ACTIVE"],
+    ["HLD", "ACTIVE"],
+    ["ZFL", "ACTIVE"],
+    ["NZH", "SEASONAL"],   // ← 待 Shao 決定：7 月公告說復航、民航局註銷冬春許可
+    // 加密 15
+    ["BHY", "ACTIVE"],
+    ["BPE", "ACTIVE"],
+    ["CGQ", "ACTIVE"],
+    ["CKG", "ACTIVE"],
+    ["CTU", "ACTIVE"],
+    ["DLC", "ACTIVE", { servicePatterns:[
+      { flightNumbers:[], nonstop:true, stops:[] },
+      { flightNumbers:[], nonstop:false, stops:["RIZ"] },
+    ] }],
+    ["HAK", "ACTIVE"],
+    ["HRB", "ACTIVE"],
+    ["KHG", "ACTIVE"],
+    ["LHW", "ACTIVE"],
+    ["MIG", "ACTIVE"],
+    ["NBS", "ACTIVE"],
+    ["SZX", "ACTIVE"],
+    ["TNA", "ACTIVE"],
+    ["URC", "ACTIVE"],
+    // 熱門或 C919 4
+    ["AEB", "ACTIVE", { nonstop:false, stops:["CKG"] }],
+    ["CAN", "ACTIVE"],
+    ["DNH", "ACTIVE"],
+    ["KWL", "ACTIVE"],
+  ];
+
+  const existing = new Set(window.AIRLINE_DATA.MU.map(route => `${route.origin}:${route.iata}`));
+  routes.forEach(([iata, status, extra]) => {
+    const key = `PVG:${iata}`;
+    if (existing.has(key)) throw new Error(`MU duplicate route: ${key}`);
+    const airport = window.AIRPORT_MASTER[iata];
+    if (!airport) throw new Error(`MU route airport missing from AIRPORT_MASTER: ${iata}`);
+    window.AIRLINE_DATA.MU.push({ iata, ...airport, frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"PVG", airline:"MU", alliance:"SkyTeam", status, ...(extra || {}) });
+    existing.add(key);
+  });
+})();

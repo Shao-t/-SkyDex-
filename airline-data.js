@@ -2371,3 +2371,73 @@ delete window.applyAirFranceMinimalRoutes;
     existing.add(key);
   });
 })();
+
+// ─── 2026-12 MU 虹橋（SHA）出發國內線：東航官方點名、網站原本沒有的 18 條 ─────────────
+// 範圍：只含 SHA 出發的中國大陸國內線。起點一律 SHA，不另建反向列。
+// Shao 決定：「虹橋出發的 18 條全收」（新開或復航 6、加密 9、C919 3）。
+// 來源：東航官網新聞（ceair.com）與上交所月度營運公告。
+// 營運公司：官方沒有逐線說明；上海航空（FM）名下的瓊海、庫爾勒、伊寧、長白山照浦東做法也放在 MU。
+// flightNumbers 與 frequency 一律留空。
+// 長白山 NBS、昆明 KMG、成都雙流 CTU、武漢 WUH 從浦東（PVG）已有列；虹橋各另建一列（鍵是 airline＋origin＋iata）。
+// 不收「上海—北京首都」「上海—大同」：官方沒寫是浦東還是虹橋。
+// 經停：SHA–JIC（上海虹橋—西安—金昌）iata 為終點 JIC，nonstop:false、stops:["XIY"]（與 PVG–AEB 經 CKG 同寫法）。
+// 待 Shao 決定：SHA–SHE（瀋陽）。官方寫「季節性恢復」，狀態暫填 SEASONAL，不代表已決定。
+// 待確認：SHA–AAT（阿勒泰）。9 月營運公告（2026-10-15）寫「加密上海虹橋-阿勒泰」；
+//   民航局 2026-07-24 表有上海航空「上海—阿勒泰」在 2026-06-30 註銷。照指示狀態用 ACTIVE，沒有改成停飛。
+// 滿洲里 PVG–NZH 維持 SEASONAL，這個區塊沒有動它。
+// 這個版本沒有改 index.html：SHA 已有 MU 起點標記與 HUB_COORDS。英文介面沒有這 12 個新機場的 AIRPORT_CITY_EN 英文城市名，
+//   英文模式會顯示中文城市名。
+(() => {
+  const airportAdds = [
+    ["AAT", "阿勒泰", "Altay Xuedu Airport", "China", 47.7499, 88.0858, "CHINA"],
+    ["BAR", "瓊海", "Qionghai Bo'ao Airport", "China", 19.141, 110.4528, "CHINA"],
+    ["INC", "銀川", "Yinchuan Hedong International Airport", "China", 38.3228, 106.3932, "CHINA"],
+    ["JHG", "西雙版納", "Xishuangbanna Gasa International Airport", "China", 21.9746, 100.7622, "CHINA"],
+    ["JIC", "金昌", "Jinchang Jinchuan Airport", "China", 38.5422, 102.3483, "CHINA"],
+    ["KRL", "庫爾勒", "Korla Licheng Airport", "China", 41.615, 86.1408, "CHINA"],
+    ["KWE", "貴陽", "Guiyang Longdongbao International Airport", "China", 26.5418, 106.804, "CHINA"],
+    ["NNG", "南寧", "Nanning Wuxu International Airport", "China", 22.5981, 108.1819, "CHINA"],
+    ["SWA", "揭陽潮汕", "Jieyang Chaoshan International Airport", "China", 23.552, 116.5033, "CHINA"],
+    ["SYX", "三亞", "Sanya Phoenix International Airport", "China", 18.3029, 109.412, "CHINA"],
+    ["YIN", "伊寧", "Ili Yining International Airport", "China", 43.9558, 81.3303, "CHINA"],
+    ["ZUH", "珠海", "Zhuhai Jinwan Airport", "China", 22.0064, 113.376, "CHINA"],
+  ];
+  airportAdds.forEach(([iata, city, airportName, country, lat, lon, region]) => {
+    if (!window.AIRPORT_MASTER[iata]) window.AIRPORT_MASTER[iata] = { city, airportName, country, coords:[lat, lon], region };
+  });
+
+  // [iata, status, 額外欄位（只用既有欄位 nonstop/stops）]
+  const routes = [
+    // 新開或復航 6
+    ["NBS", "ACTIVE"],
+    ["BAR", "ACTIVE"],
+    ["KRL", "ACTIVE"],
+    ["YIN", "ACTIVE"],
+    ["JIC", "ACTIVE", { nonstop:false, stops:["XIY"] }],
+    ["JHG", "ACTIVE"],
+    // 加密 9
+    ["NNG", "ACTIVE"],
+    ["SWA", "ACTIVE"],
+    ["KWE", "ACTIVE"],
+    ["KMG", "ACTIVE"],
+    ["CTU", "ACTIVE"],
+    ["WUH", "ACTIVE"],
+    ["INC", "ACTIVE"],
+    ["SYX", "ACTIVE"],
+    ["AAT", "ACTIVE"],   // ← 待確認：民航局 2026-07-24 表有上航「上海—阿勒泰」2026-06-30 註銷；照指示維持 ACTIVE
+    // C919 3
+    ["ZUH", "ACTIVE"],
+    ["SHE", "SEASONAL"],   // ← 待 Shao 決定：官方寫「季節性恢復」
+    ["CGO", "ACTIVE"],
+  ];
+
+  const existing = new Set(window.AIRLINE_DATA.MU.map(route => `${route.origin}:${route.iata}`));
+  routes.forEach(([iata, status, extra]) => {
+    const key = `SHA:${iata}`;
+    if (existing.has(key)) throw new Error(`MU duplicate route: ${key}`);
+    const airport = window.AIRPORT_MASTER[iata];
+    if (!airport) throw new Error(`MU route airport missing from AIRPORT_MASTER: ${iata}`);
+    window.AIRLINE_DATA.MU.push({ iata, ...airport, frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"SHA", airline:"MU", alliance:"SkyTeam", status, ...(extra || {}) });
+    existing.add(key);
+  });
+})();

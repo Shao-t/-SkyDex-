@@ -1889,7 +1889,7 @@ function routePopupHtml(d, id) {
         ).join("")}
       </div>
       <button class="route-popup-log-btn" id="route-log-btn"
-        onclick="logFlightFromPopup('${d.origin || "TPE"}','${d.iata}','${id}','${primaryFlightNo.replace(/'/g, "")}')">
+        data-dep="${escHtml(d.origin || "TPE")}" data-arr="${escHtml(d.iata)}" data-airline-id="${id}" data-flight-no="${escHtml(primaryFlightNo)}">
         ${t("logFlightBtn")}
       </button>
     </div>
@@ -1907,7 +1907,7 @@ function originPickerHtml(candidates) {
       </div>
       <div class="origin-pick-list">
         ${candidates.map((c, i) =>
-          `<button class="origin-pick-btn" onclick="pickOrigin(${i})">${hubLabelText(c.origin)}</button>`
+          `<button class="origin-pick-btn" data-origin-index="${i}">${hubLabelText(c.origin)}</button>`
         ).join("")}
       </div>
     </div>
@@ -2015,6 +2015,9 @@ function openRouteOverlayPopup(html, latlng) {
     </div>
     <div class="leaflet-popup-tip-container"><div class="leaflet-popup-tip"></div></div>
   `;
+  element.querySelectorAll("[data-origin-index]").forEach(b => b.addEventListener("click", () => pickOrigin(Number(b.dataset.originIndex))));
+  const logBtn = element.querySelector("#route-log-btn");
+  if (logBtn) logBtn.addEventListener("click", () => logFlightFromPopup(logBtn.dataset.dep, logBtn.dataset.arr, logBtn.dataset.airlineId, logBtn.dataset.flightNo));
   layer.replaceChildren(element);
   const popup = { element, latlng };
   window.requestAnimationFrame(syncRoutePopupPosition);
@@ -2331,7 +2334,7 @@ function optionCounts(routes, accessor) {
   return counts;
 }
 function filterChipHtml(group, value, label, count, active) {
-  return `<button type="button" class="filter-chip${active ? " active" : ""}" data-filter-group="${group}" data-filter-value="${value}" onclick="toggleRouteFilter('${group}','${value}')" aria-pressed="${active}">
+  return `<button type="button" class="filter-chip${active ? " active" : ""}" data-filter-group="${escHtml(group)}" data-filter-value="${escHtml(value)}" aria-pressed="${active}">
     <span>${label}</span>${Number.isFinite(count) ? `<span class="filter-chip-count">${count}</span>` : ""}
   </button>`;
 }
@@ -2371,6 +2374,7 @@ function renderFilterPanel() {
       </div>
       <div id="filter-empty">${t("filterEmptyMsg")}</div>
     </div>`;
+  groups.querySelectorAll(".filter-chip").forEach(b => b.addEventListener("click", () => toggleRouteFilter(b.dataset.filterGroup, b.dataset.filterValue)));
   updateFilterSummary();
 }
 function updateFilterSummary() {
@@ -2875,12 +2879,13 @@ function updateAirlinePicker() {
     const a = AIRLINE_META_INFO[id] || {};
     const commercialName = airlineCommercialName(id);
     const active = activeAirline === id;
-    return `<button type="button" class="picker-option${active ? " active" : ""}" style="--option-index:${index}" onclick="pickAirline('${id}')" role="option" aria-selected="${active}">
+    return `<button type="button" class="picker-option${active ? " active" : ""}" style="--option-index:${index}" data-airline-id="${id}" role="option" aria-selected="${active}">
       <span class="picker-option-dot" style="background:${a.color || "#999"}"></span>
       <span class="picker-option-label">${commercialName}</span>
       ${active ? '<svg class="picker-option-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}
     </button>`;
   }).join("");
+  panel.querySelectorAll("[data-airline-id]").forEach(b => b.addEventListener("click", () => pickAirline(b.dataset.airlineId)));
 }
 function openAirlinePicker() {
   closeFilterPanel();
@@ -3587,7 +3592,7 @@ function onSearch(val) {
     const originLabel = hubLabelText(d.origin) || "—";
     const status = globalSearchStatusLabel(d);
     return `<div class="global-result-item" style="--airline-color:${meta.color || "#6ea8ff"}"
-      onclick="selectGlobalRoute('${id}','${d.iata}','${d.origin || ""}')">
+      data-airline-id="${id}" data-iata="${escHtml(d.iata)}" data-origin="${escHtml(d.origin || "")}">
       <span class="global-airline-code">${id}</span>
       <span class="global-result-main">
         <span class="global-result-route"><span>${originLabel.split(" ")[0]}</span><span>→</span><span>${d.iata}</span><span class="global-result-city">${cityName(d.iata, d.city) || ""}</span></span>
@@ -3596,6 +3601,7 @@ function onSearch(val) {
       <span class="global-result-status">${status}</span>
     </div>`;
   }).join("");
+  resultsEl.querySelectorAll(".global-result-item").forEach(el => el.addEventListener("click", () => selectGlobalRoute(el.dataset.airlineId, el.dataset.iata, el.dataset.origin)));
   resultsEl.style.display = "block";
 }
 
@@ -3730,17 +3736,17 @@ function renderFlightLogRecords(rows) {
   const cards = [
     {
       label: t('statLongest'),
-      value: longest ? `${longest.dep_iata} → ${longest.arr_iata}` : '—',
+      value: longest ? `${escHtml(longest.dep_iata)} → ${escHtml(longest.arr_iata)}` : '—',
       sub: longest?.distance_km ? `${longest.distance_km.toLocaleString()} km` : '',
     },
     {
       label: t('statTopAirline'),
-      value: topAirlineId ? (window.AIRLINE_META?.[topAirlineId]?.commercialName || topAirlineId) : '—',
+      value: topAirlineId ? escHtml(window.AIRLINE_META?.[topAirlineId]?.commercialName || topAirlineId) : '—',
       sub: topAirlineId ? fmt('tripsN', { n: airlineCounts[topAirlineId] }) : '',
     },
     {
       label: t('statTopDest'),
-      value: topArr || '—',
+      value: topArr ? escHtml(topArr) : '—',
       sub: topArr ? fmt('tripsN', { n: arrCounts[topArr] }) : '',
     },
     {
@@ -3795,14 +3801,16 @@ function renderFlightLogPanel() {
   if (yearFilterEl) {
     if (flightLogRouteFilter) {
       yearFilterEl.innerHTML = `
-        <button type="button" class="flight-log-year-chip active" onclick="clearFlightLogRouteFilter()">
-          ✕ ${flightLogRouteFilter.dep}⇄${flightLogRouteFilter.arr} ${t('routeFilterActive')}
+        <button type="button" class="flight-log-year-chip active">
+          ✕ ${escHtml(flightLogRouteFilter.dep)}⇄${escHtml(flightLogRouteFilter.arr)} ${t('routeFilterActive')}
         </button>
       `;
+      yearFilterEl.querySelector('button').addEventListener('click', clearFlightLogRouteFilter);
     } else {
       yearFilterEl.innerHTML = ['all', ...years].map(y => `
-        <button type="button" class="flight-log-year-chip${flightLogYearFilter === y ? ' active' : ''}" onclick="setFlightLogYearFilter('${y}')">${y === 'all' ? t('filterAll') : fmt('yearN', { y })}</button>
+        <button type="button" class="flight-log-year-chip${flightLogYearFilter === y ? ' active' : ''}" data-year="${escHtml(y)}">${y === 'all' ? t('filterAll') : fmt('yearN', { y: escHtml(y) })}</button>
       `).join('');
+      yearFilterEl.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () => setFlightLogYearFilter(b.dataset.year)));
     }
   }
 
@@ -4052,7 +4060,7 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
       <div class="ticket-leg-row">
         <span class="ticket-leg-label">${legLabels[i]}</span>
         <span class="ticket-leg-date">${shortDate(r.flight_date)}</span>
-        <span class="ticket-leg-route">${r.dep_iata} → ${r.arr_iata}</span>
+        <span class="ticket-leg-route">${escHtml(r.dep_iata)} → ${escHtml(r.arr_iata)}</span>
         <span class="ticket-leg-km">${r.distance_km ? r.distance_km.toLocaleString() + ' km' : ''}</span>
       </div>
       ${(airlineName || r.flight_no) ? `<div class="ticket-leg-airline">${[airlineName, r.flight_no ? escHtml(r.flight_no) : ''].filter(Boolean).join(' · ')}</div>` : ''}
@@ -4072,7 +4080,7 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
   entry.dataset.cardKey = cardKey;
   entry.innerHTML = `
     <div class="trip-row">
-      <div class="ticket-checkbox" onclick="toggleCardSelection(event, '${cardKey}')" aria-label="${t("selectCard")}"></div>
+      <div class="ticket-checkbox" aria-label="${t("selectCard")}"></div>
       <div class="trip-card-slot"></div>
     </div>
     <div class="trip-details" inert>
@@ -4080,13 +4088,15 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
         ${metaLine ? `<div class="trip-meta">${metaLine}</div>` : ''}
         ${legRowsHtml}
         ${noteHtml}
-        <button class="trip-edit-btn" type="button" onclick="editFlightLog('${first.id}')">
+        <button class="trip-edit-btn" type="button">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11.5 2.5l2 2-7.5 7.5-2.6.6.6-2.6 7.5-7.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
           ${t('editRecord')}
         </button>
       </div></div>
     </div>`;
   const details = entry.querySelector('.trip-details');
+  entry.querySelector('.ticket-checkbox').addEventListener('click', (e) => toggleCardSelection(e, cardKey));
+  entry.querySelector('.trip-edit-btn').addEventListener('click', () => editFlightLog(first.id));
   const card = createJourneyCard({
     origin: first.dep_iata,
     destination: first.arr_iata,
@@ -4279,7 +4289,7 @@ function buildMyFlightsLayer(rows) {
       weight: Math.min(1.6 + seg.count * 0.6, 5),
       opacity: 0.82,
       interactive: true,
-    }).bindTooltip(`${seg.dep} ⇄ ${seg.arr}　${fmt('flownTimes', { n: seg.count })}`, { sticky: true })
+    }).bindTooltip(`${escHtml(seg.dep)} ⇄ ${escHtml(seg.arr)}　${fmt('flownTimes', { n: seg.count })}`, { sticky: true })
       .on('click', () => openFlightLogPanelForRoute(seg.dep, seg.arr)));
   });
 
@@ -4505,17 +4515,17 @@ function openEditTripSheet(legs) {
   container.innerHTML = legs.map((leg, i) => `
     <div class="flight-log-field-row">
       <div class="flight-log-field">
-        <label>${t('legN').replace('{n}', i + 1)} · ${leg.dep_iata} → ${leg.arr_iata} · ${t('flightNoOptional')}</label>
-        <input class="et-flightno" data-leg-id="${leg.id}" value="${leg.flight_no ? escHtml(leg.flight_no) : ''}" placeholder="MU5098">
+        <label>${t('legN').replace('{n}', i + 1)} · ${escHtml(leg.dep_iata)} → ${escHtml(leg.arr_iata)} · ${t('flightNoOptional')}</label>
+        <input class="et-flightno" data-leg-id="${escHtml(leg.id)}" value="${leg.flight_no ? escHtml(leg.flight_no) : ''}" placeholder="MU5098">
       </div>
       <div class="flight-log-field">
         <label>${t('dateOnly')}</label>
-        <input type="date" class="et-date" data-leg-id="${leg.id}" value="${leg.flight_date || ''}">
+        <input type="date" class="et-date" data-leg-id="${escHtml(leg.id)}" value="${escHtml(leg.flight_date || '')}">
       </div>
     </div>
     <div class="flight-log-field">
       <label>${t('legN').replace('{n}', i + 1)}${t('legAirline')}</label>
-      <select class="et-airline" data-leg-id="${leg.id}"></select>
+      <select class="et-airline" data-leg-id="${escHtml(leg.id)}"></select>
     </div>
   `).join('');
   legs.forEach(leg => {

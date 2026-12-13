@@ -321,7 +321,7 @@ window.AIRPORT_MASTER = {
   GRU: { city:"聖保羅", airportName:"São Paulo/Guarulhos International Airport", country:"Brazil", coords:[-23.4356,-46.4731], region:"SOUTH_AMERICA" },
   SCL: { city:"聖地牙哥", airportName:"Arturo Merino Benítez International Airport", country:"Chile", coords:[-33.393,-70.7858], region:"SOUTH_AMERICA" },
   BOG: { city:"波哥大", airportName:"El Dorado International Airport", country:"Colombia", coords:[4.7016,-74.1469], region:"SOUTH_AMERICA" },
-  PTY: { city:"巴拿馬城", airportName:"Tocumen International Airport", country:"Panama", coords:[9.0714,-79.3835], region:"SOUTH_AMERICA" },
+  PTY: { city:"巴拿馬城", airportName:"Tocumen International Airport", country:"Panama", coords:[9.0714,-79.3835], region:"NORTH_AMERICA" },
   LIM: { city:"利馬", airportName:"Jorge Chávez International Airport", country:"Peru", coords:[-12.0219,-77.1143], region:"SOUTH_AMERICA" },
   CAY: { city:"開雲", airportName:"Cayenne-Félix Eboué Airport", country:"French Guiana", coords:[4.8198,-52.3619], region:"SOUTH_AMERICA" },
   PPT: { city:"帕皮提", airportName:"Faa'a International Airport", country:"French Polynesia", coords:[-17.5567,-149.6114], region:"OCEANIA" },

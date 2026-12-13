@@ -3581,7 +3581,7 @@ function onSearch(val) {
   input.style.borderColor = "rgba(255,255,255,0.34)";
   const hits = getGlobalSearchHits(q);
   if (hits.length === 0) {
-    resultsEl.innerHTML = `<div class="global-search-empty">${fmt("searchNoResult", { q: q.replace(/[<>]/g, "") })}</div>`;
+    resultsEl.innerHTML = `<div class="global-search-empty">${fmt("searchNoResult", { q: escHtml(q) })}</div>`;
     resultsEl.style.display = "block";
     return;
   }

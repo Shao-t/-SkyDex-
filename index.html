@@ -1332,7 +1332,7 @@ const STRINGS = {
     msgSaveFail: "儲存失敗，請稍後再試",
     msgRedirectGoogle: "正在跳轉至 Google...",
     msgLoginFail: "登入失敗，請稍後再試",
-    msgEnterContent: "請輸入內容",
+    msgEnterContent: "請輸入內容", msgTooLong: "內容超過長度上限", msgCooldown: "請 30 秒後再送出",
     msgSameAirport: "出發與抵達機場不能相同", confirmDeleteRecord: "確定要刪除這筆飛行紀錄嗎？", confirmDeletePair: "確定要刪除這趟去回程紀錄（共 2 筆）嗎？", msgDeleteFail: "刪除失敗，請稍後再試",
     achProgCountries: "{c}/{t} 航點 · {cc}/{ct} 國家",
     achProgRegions: "{c}/{t} 航點 · {cc}/{ct} 地區",
@@ -1447,7 +1447,7 @@ const STRINGS = {
     msgSaveFail: "Save failed, please try again later",
     msgRedirectGoogle: "Redirecting to Google...",
     msgLoginFail: "Sign-in failed, please try again later",
-    msgEnterContent: "Please enter some content",
+    msgEnterContent: "Please enter some content", msgTooLong: "Content is too long", msgCooldown: "Please wait 30 seconds before sending again",
     msgSameAirport: "Origin and destination cannot be the same", confirmDeleteRecord: "Delete this flight record?", confirmDeletePair: "Delete this round trip (2 records)?", msgDeleteFail: "Delete failed, please try again later",
     achProgCountries: "{c}/{t} airports · {cc}/{ct} countries",
     achProgRegions: "{c}/{t} airports · {cc}/{ct} regions",
@@ -4884,17 +4884,22 @@ let fbRating = 0;
 function fbHighlight(val){ document.querySelectorAll('.fb-star').forEach(s => s.classList.toggle('active', +s.dataset.val <= val)); }
 // fb-star listeners moved inside DOMContentLoaded (see below) to ensure DOM is ready
 // and to prevent any exception here from blocking the map initialisation.
+const FB_DESC_MAX = 2000, FB_CONTACT_MAX = 100, FB_COOLDOWN_MS = 30000;
+let fbLastSentAt = 0;
 async function fbSubmit(){
   const type=document.getElementById('fb-type').value;
   const desc=document.getElementById('fb-desc').value.trim();
   const contact=document.getElementById('fb-contact').value.trim();
   const msgEl=document.getElementById('fb-msg');
   if(!desc){ msgEl.textContent=t('msgEnterContent'); msgEl.style.color='var(--sd-danger)'; return; }
+  if(desc.length>FB_DESC_MAX || contact.length>FB_CONTACT_MAX){ msgEl.textContent=t('msgTooLong'); msgEl.style.color='var(--sd-danger)'; return; }
+  if(Date.now()-fbLastSentAt<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
   msgEl.textContent=t('submitting'); msgEl.style.color='var(--sd-text-2)';
   try{
     const res = await fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.href})});
+      body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.origin+location.pathname})});
     if(!res.ok) throw new Error('status '+res.status);
+    fbLastSentAt=Date.now();
     msgEl.textContent=t('submitSuccess'); msgEl.style.color='var(--sd-success)';
     document.getElementById('fb-desc').value=''; document.getElementById('fb-contact').value='';
     fbRating=0; fbHighlight(0); document.getElementById('fb-star-hint').textContent='';

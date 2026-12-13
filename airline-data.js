@@ -1238,6 +1238,7 @@ window.AIRLINE_DATA = {
 
 // ─── 大韓航空 KE：補齊仁川、釜山與濟州國際直飛航線 ─────────────────────
 // 依 2026-08 班表整理；只記錄 KE 實際執飛航班，不納入純聯營班號。
+try {
 (() => {
   const routes = [
     ["ICN", "CSX", "ACTIVE", ["KE145"]],
@@ -1284,8 +1285,10 @@ window.AIRLINE_DATA = {
     });
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1239）", error); }
 
 // ─── 全日本空輸 NH：2026 夏季 ANA／ANA Wings 實飛國內線 ───────────────────
+try {
 (() => {
   const airportAdds = [
     ["ITM","大阪伊丹","Osaka Itami Airport",34.7855,135.4382],["WKJ","稚內","Wakkanai Airport",45.4042,141.801],
@@ -1313,10 +1316,12 @@ window.AIRLINE_DATA = {
     existing.add(key);
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1287）", error); }
 
 // ─── 法國航空 AF：補齊 2026 年現役歐洲／區域客運航點 ──────────────────────
 // 以 AF 官方 2026 航網公告及當期航點清單交叉整理；僅含 AF 實際承運的
 // ACTIVE／SEASONAL 航線。班號與頻率未逐條核實，依資料政策保留空值。
+try {
 window.applyAirFranceMinimalRoutes = () => {
   [
     ["BEL", "貝倫", "Val de Cans International Airport", "Brazil", 1.3793, -48.4762, "SOUTH_AMERICA"],
@@ -1390,9 +1395,11 @@ window.applyAirFranceMinimalRoutes = () => {
     });
   });
 };
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1318）", error); }
 
 // ─── 國泰航空 CX：香港出發實際承運客運航線 ────────────────────────────────
 // 依 2026-08 官方航點與班表整理；不含純貨運、HK Express 或其他聯營承運航班。
+try {
 (() => {
   const routeGroups = [
     ["ACTIVE", [
@@ -1457,9 +1464,11 @@ window.applyAirFranceMinimalRoutes = () => {
   madRoute.lastUpdated = "2026-12";
   madRoute.flightNumbers = ["CX298", "CX297", "CX372", "CX315"];
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1394）", error); }
 
 // ─── 廈門航空 MF：三大基地國際／地區直飛航線 ─────────────────────────────
 // 依 2026-08 班表整理；同一航點由不同基地出發時保留為獨立航線。
+try {
 (() => {
   const routeGroups = [
     ["XMN", "ACTIVE", [
@@ -1498,15 +1507,19 @@ window.applyAirFranceMinimalRoutes = () => {
     })
   );
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1461）", error); }
 
 // ── 廈門航空 MF：XMN 出發之福州／杭州航線（已確認班機號，獨立於上方群組式資料）──
+try {
 window.AIRLINE_DATA.MF.push(
   { iata:"FOC", city:"福州", airportName:"Fuzhou Changle International Airport", country:"China", coords:[25.9352,119.663], region:"CHINA", frequency:7, frequencyType:"weekly", lastUpdated:"2026-09", flightNumbers:["MF8579","MF2911"], origin:"XMN", airline:"MF", alliance:"SkyTeam", status:"ACTIVE", nonstop:true, stops:[] },
   { iata:"HGH", city:"杭州", airportName:"Hangzhou Xiaoshan International Airport", country:"China", coords:[30.2295,120.4344], region:"CHINA", frequency:null, frequencyType:"weekly", lastUpdated:"2026-09", flightNumbers:["MF8595","MF8596"], origin:"XMN", airline:"MF", alliance:"SkyTeam", status:"ACTIVE", nonstop:true, stops:[] }
 );
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1501）", error); }
 
 // ─── 土耳其航空 TK：IST 出發國際直飛航線（不含土耳其國內線）─────────────
 // 依 2026-08 航網整理；季節航點標為 SEASONAL，大洋洲無 IST 直飛故不列入。
+try {
 [
   ["ALP", "阿勒坡", "Aleppo International Airport", "Syria", 36.1813, 37.2269, "MIDDLE_EAST"],
   ["ABJ", "阿必尚", "Félix-Houphouët-Boigny International Airport", "Côte d'Ivoire", 5.2614, -3.9263, "AFRICA"],
@@ -1640,11 +1653,13 @@ window.AIRLINE_DATA.MF.push(
 ].forEach(([iata, city, airportName, country, lat, lon, region]) => {
   if (!window.AIRPORT_MASTER[iata]) window.AIRPORT_MASTER[iata] = { city, airportName, country, coords:[lat,lon], region };
 });
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1508）", error); }
 
 // MU and wholly-owned Shanghai Airlines (FM) share one selector in the UI.
 // Keep one record per origin/destination and merge both carriers' operating
 // flight numbers into that record. Unknown numbers are deliberately left blank
 // instead of storing a codeshare or an unverified timetable number.
+try {
 (() => {
   const routeSpecs = [
     // Shanghai Pudong / Shanghai Airlines gaps and operating-flight numbers.
@@ -1746,9 +1761,11 @@ window.AIRLINE_DATA.MF.push(
     });
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1646）", error); }
 
 // EY self-operated routes and announced services audited in August 2026.
 // SEZ is intentionally excluded: the AUH service is operated by Air Seychelles.
+try {
 (() => {
   const routeSpecs = [
     ["PVG", "ACTIVE", null, [], null, true, []],
@@ -1784,7 +1801,9 @@ window.AIRLINE_DATA.MF.push(
     });
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1750）", error); }
 
+try {
 (() => {
   const routeGroups = [
     ["ACTIVE", "EUROPE", "BER SZG VIE PRG BSL BRE CGN DUS FRA HAM HAJ MUC NUE STR BUD KRK WAW GVA ZRH SOF VAR RMO OTP CLJ CND TSR KZN VKO LED CPH TLL HEL DUB RIX VNO OSL GOT ARN BHX EDI LGW LHR STN MAN TIA SJJ ZAG ATH SKG BRI BLQ CTA MXP NAP PMO FCO TRN VCE PRN MLA TGD LIS OPO SKP BEG LJU BCN BIO MAD AGP SVQ VLC BRU BOD LYS MRS NCE CDG TLS LUX AMS".split(" ")],
@@ -1864,7 +1883,9 @@ window.AIRLINE_DATA.MF.push(
     }
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1786）", error); }
 
+try {
 (() => {
   // AF 法國航空客運航線(2026-09 整理,含區間頻率取下限、待確認欄位留null、
   // 停飛航線[CUN/MNL/CPT]不匯入、多段轉機航線簡化為單一stops陣列)
@@ -1966,12 +1987,18 @@ window.AIRLINE_DATA.MF.push(
     });
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1866）", error); }
 
 // AF 補齊區塊須在完整機場主檔與既有 AF 航線載入後執行。
+try {
 window.applyAirFranceMinimalRoutes();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1969）", error); }
+try {
 delete window.applyAirFranceMinimalRoutes;
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1970）", error); }
 
 // ── Vietnam Airlines VN：2026 年現役實際承運客運航網 ─────────────────────────
+try {
 (() => {
   const airportAdds = [
     ["BMV","邦美蜀","Buon Ma Thuot Airport","Vietnam",12.6683,108.12,"SOUTHEAST_ASIA"],
@@ -2017,9 +2044,11 @@ delete window.applyAirFranceMinimalRoutes;
   domesticPairs.forEach(([a,b]) => { append([a,b]); append([b,a]); });
   international.forEach(append);
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L1973）", error); }
 
 // ─── 荷蘭皇家航空 KL：2026 年 AMS 實際承運客運航網 ─────────────────────────
 // 航點以 KLM 2026 年季節網路及當期航點清單交叉整理；班號與頻率未逐條核實。
+try {
 (() => {
   const airportAdds = [
     ["AUA","阿魯巴","Queen Beatrix International Airport","Aruba",12.5014,-70.0152,"NORTH_AMERICA"],
@@ -2086,9 +2115,11 @@ delete window.applyAirFranceMinimalRoutes;
   seasonal.forEach(iata => append(iata, "SEASONAL"));
   suspended.forEach(iata => append(iata, "SUSPENDED"));
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2021）", error); }
 
 // ─── 全日本空輸 NH：2026 年日本出發國際客運航線 ───────────────────────────
 // 依 ANA 2026 冬季國際線班表（2026-08-20）整理；不含聯營與 ANA 集團其他品牌。
+try {
 (() => {
   const airportAdds = [
     ["VVO","海參崴","Vladivostok International Airport","Russia",43.399,132.148,"NORTHEAST_ASIA"],
@@ -2124,6 +2155,7 @@ delete window.applyAirFranceMinimalRoutes;
   seasonal.forEach(route => append(route, "SEASONAL"));
   suspended.forEach(route => append(route, "SUSPENDED"));
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2090）", error); }
 
 // ─── 2026-12 路線更新：AeroRoutes 補抓（2026-09-22～2026-12-07）＋ IT／TG 官方來源查核 ───
 // 只做兩件事：(1) 新增航線（已有同 origin/iata 會直接報錯，不會重複）；
@@ -2135,6 +2167,7 @@ delete window.applyAirFranceMinimalRoutes;
 //   MU PVG–AKL 加班於 2027-02-20 結束，2/21 起 14 → 11；
 //   MU PVG–MEL 24 班於 2027-02-21 結束，2/22 起 24 → 21（AeroRoutes 平時班次）；
 //   MU PVG–AMS 12 班延長至 2027-03-27，3/28 起 12 → 7。
+try {
 (() => {
   const airportAdds = [
     ["BLA","巴塞隆納（委內瑞拉）","General José Antonio Anzoátegui International Airport","Venezuela",10.1111,-64.6922,"SOUTH_AMERICA"],
@@ -2208,6 +2241,7 @@ delete window.applyAirFranceMinimalRoutes;
     Object.assign(route, changes, { lastUpdated:"2026-12" });
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2136）", error); }
 
 // ─── 樂桃航空 MM：2026 冬季班表（2026-10-25～2027-03-27）全部航線 ─────────────────
 // 來源：Peach 官方新聞稿（2026-08-21，23 條國內＋16 條國際）、Peach 官方 2026-10-21 版國內／國際班表 PDF、
@@ -2220,6 +2254,7 @@ delete window.applyAirFranceMinimalRoutes;
 //   MM NRT–ISG 2027-02-21 起 frequency 7 → 14（每日 2 往復）；
 //   2027-03-28 起進入夏季班表，整個 MM 路線清單要依官方夏季班表複查（已知 2026-11-19 只先開賣 9 條國際線）；
 //   KIX–KUH、KIX–MMB 3/28 後是否復航待官方公布。
+try {
 (() => {
   window.AIRLINE_DATA.MM = window.AIRLINE_DATA.MM || [];
 
@@ -2288,6 +2323,7 @@ delete window.applyAirFranceMinimalRoutes;
     existing.add(key);
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2221）", error); }
 // ─── 2026-12 MU 浦東（PVG）出發國內線：東航官方點名、網站原本沒有的 26 條 ─────────────
 // 範圍：只含 PVG 出發的中國大陸國內線；虹橋（SHA）出發的不在這次範圍。起點一律 PVG，不另建反向列。
 // 來源：東航官網新聞（ceair.com）與上交所月度營運公告（2026-01～2026-10 月公告、2026-10-26 冬春航季稿等）。
@@ -2302,6 +2338,7 @@ delete window.applyAirFranceMinimalRoutes;
 //   Shao 決定後再用一行修改 status（可能是 ACTIVE 或 SUSPENDED）。
 // 這個版本沒有改 index.html：PVG 已有起點標記與 HUB_COORDS。英文介面沒有這 18 個機場的 AIRPORT_CITY_EN 英文城市名，
 //   英文模式會顯示中文城市名（與 BLA／BNA／SNN 現況相同）。
+try {
 (() => {
   const airportAdds = [
     ["JXA", "雞西", "Jixi Xingkaihu Airport", "China", 45.293, 131.193, "CHINA"],
@@ -2373,6 +2410,7 @@ delete window.applyAirFranceMinimalRoutes;
     existing.add(key);
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2303）", error); }
 
 // ─── 2026-12 MU 虹橋（SHA）出發國內線：東航官方點名、網站原本沒有的 18 條 ─────────────
 // 範圍：只含 SHA 出發的中國大陸國內線。起點一律 SHA，不另建反向列。
@@ -2389,6 +2427,7 @@ delete window.applyAirFranceMinimalRoutes;
 // 滿洲里 PVG–NZH 維持 SEASONAL，這個區塊沒有動它。
 // 這個版本沒有改 index.html：SHA 已有 MU 起點標記與 HUB_COORDS。英文介面沒有這 12 個新機場的 AIRPORT_CITY_EN 英文城市名，
 //   英文模式會顯示中文城市名。
+try {
 (() => {
   const airportAdds = [
     ["AAT", "阿勒泰", "Altay Xuedu Airport", "China", 47.7499, 88.0858, "CHINA"],
@@ -2443,6 +2482,8 @@ delete window.applyAirFranceMinimalRoutes;
     existing.add(key);
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2390）", error); }
+try {
 // ─── 2026-12 VJ 越捷航空／VZ 泰越捷航空：台灣出發航線（只做 TPE／KHH／RMQ／TNN） ─────────────
 // 起點一律是台灣機場；不收越南或泰國境內線，也不收沒有台灣機場的航段。
 // 只寫「兩個獨立權威來源都確認有在飛」的航線；frequency 只在兩個來源一致時填，否則留 null（與 IT 同做法）。
@@ -2477,3 +2518,4 @@ delete window.applyAirFranceMinimalRoutes;
     });
   });
 })();
+} catch (error) { console.error("[airline-data] 補丁失敗（區塊 VJ/VZ）", error); }

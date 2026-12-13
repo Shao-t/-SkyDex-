@@ -4182,7 +4182,7 @@ async function mergeSelectedFlightLogs() {
   const existingTripId = rows.find(r => r.trip_id)?.trip_id;
   const tripId = existingTripId || (window.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
   try {
-    const { error } = await supabaseClient.from('flight_logs').update({ trip_id: tripId }).in('id', allIds);
+    const { error } = await supabaseClient.from('flight_logs').update({ trip_id: tripId }).in('id', allIds).eq('user_id', currentAuthUser.id);
     if (error) throw error;
     flightLogsCache = await fetchFlightLogs();
     toggleFlightLogSelectMode(); // 合併完自動退出選取模式並重繪
@@ -4208,12 +4208,12 @@ async function maybePairFlightLog(newRow) {
   try {
     const { error } = await supabaseClient.from('flight_logs')
       .update({ paired_log_id: candidate.id })
-      .eq('id', newRow.id);
+      .eq('id', newRow.id).eq('user_id', currentAuthUser.id);
     if (error) throw error;
     firstDone = true;
     const { error: error2 } = await supabaseClient.from('flight_logs')
       .update({ paired_log_id: newRow.id })
-      .eq('id', candidate.id);
+      .eq('id', candidate.id).eq('user_id', currentAuthUser.id);
     if (error2) throw error2;
     secondDone = true;
     flightLogsCache = await fetchFlightLogs();
@@ -4222,7 +4222,7 @@ async function maybePairFlightLog(newRow) {
     console.warn('Pair flight log failed.', error);
     if (firstDone && !secondDone) {
       // 只配到一半（單向配對）：把第一筆還原，避免兩筆資料狀態不對稱
-      try { await supabaseClient.from('flight_logs').update({ paired_log_id: null }).eq('id', newRow.id); } catch (e) { console.warn('Unpair revert failed.', e); }
+      try { await supabaseClient.from('flight_logs').update({ paired_log_id: null }).eq('id', newRow.id).eq('user_id', currentAuthUser.id); } catch (e) { console.warn('Unpair revert failed.', e); }
     }
   }
 }
@@ -4252,7 +4252,7 @@ async function deleteFlightLogFromSheet() {
 
 async function deleteFlightLog(id) {
   try {
-    const { error } = await supabaseClient.from('flight_logs').delete().eq('id', id);
+    const { error } = await supabaseClient.from('flight_logs').delete().eq('id', id).eq('user_id', currentAuthUser.id);
     if (error) throw error;
     flightLogsCache = flightLogsCache.filter(r => r.id !== id);
     renderFlightLogPanel();
@@ -4587,7 +4587,7 @@ async function submitEditTripSheetImpl() {
     for (const u of updates) {
       const { error } = await supabaseClient.from('flight_logs')
         .update({ flight_no: u.flight_no || null, flight_date: u.flight_date, airline_id: u.airline_id || null, note: note || null })
-        .eq('id', u.id);
+        .eq('id', u.id).eq('user_id', currentAuthUser.id);
       if (error) throw error;
     }
     closeEditTripSheet();
@@ -4644,12 +4644,12 @@ async function submitAddFlightSheetImpl() {
     try {
       const { error } = await supabaseClient.from('flight_logs')
         .update({ flight_no: flightNo || null, flight_date: date, note: note || null, airline_id: airlineId || null })
-        .eq('id', editingFlightLogId);
+        .eq('id', editingFlightLogId).eq('user_id', currentAuthUser.id);
       if (error) throw error;
       if (editingPairedLogId) {
         const { error: retErr } = await supabaseClient.from('flight_logs')
           .update({ flight_no: retFlightNo || null, flight_date: retDate, note: note || null, airline_id: retAirlineId || null })
-          .eq('id', editingPairedLogId);
+          .eq('id', editingPairedLogId).eq('user_id', currentAuthUser.id);
         if (retErr) throw retErr;
       }
       closeAddFlightSheet();
@@ -4744,10 +4744,10 @@ async function submitAddFlightSheetImpl() {
     createdIds.push(inboundRow.id);
 
     const { error: pairErr1 } = await supabaseClient.from('flight_logs')
-      .update({ paired_log_id: inboundRow.id }).eq('id', outboundRow.id);
+      .update({ paired_log_id: inboundRow.id }).eq('id', outboundRow.id).eq('user_id', currentAuthUser.id);
     if (pairErr1) throw pairErr1;
     const { error: pairErr2 } = await supabaseClient.from('flight_logs')
-      .update({ paired_log_id: outboundRow.id }).eq('id', inboundRow.id);
+      .update({ paired_log_id: outboundRow.id }).eq('id', inboundRow.id).eq('user_id', currentAuthUser.id);
     if (pairErr2) throw pairErr2;
     dbWriteDone = true;
 
@@ -4760,7 +4760,7 @@ async function submitAddFlightSheetImpl() {
     if (!dbWriteDone && createdIds.length) {
       // 去回程兩筆不是同一筆交易：寫入中途失敗時，盡力刪掉已寫入的紀錄，避免留下孤兒紀錄、重試又重複
       try {
-        const { error: rbErr } = await supabaseClient.from('flight_logs').delete().in('id', createdIds);
+        const { error: rbErr } = await supabaseClient.from('flight_logs').delete().in('id', createdIds).eq('user_id', currentAuthUser.id);
         if (rbErr) console.warn('Rollback failed.', rbErr);
       } catch (rbEx) { console.warn('Rollback failed.', rbEx); }
     }

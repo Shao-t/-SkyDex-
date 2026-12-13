@@ -4786,7 +4786,7 @@ async function authLoginWithGoogle() {
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.href,
+        redirectTo: location.origin + location.pathname,
         queryParams: { prompt: 'select_account' }
       }
     });

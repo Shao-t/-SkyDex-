@@ -2511,7 +2511,7 @@ window.addEventListener("DOMContentLoaded", () => {
     // 不加 noWrap：底圖圖磚會依經度自動換算對應的正確地理位置並無限重複，
     // 這樣經度超過 180 的座標（美洲、AF/EY 等跨洲航線）才能顯示正確的實際地形，也才能無限循環捲動。
     referrerPolicy: "strict-origin-when-cross-origin",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
   }).addTo(map);
   function updateHubLabelZoom() {
     map.getContainer().classList.toggle("zoomed-in-labels", map.getZoom() >= 6);

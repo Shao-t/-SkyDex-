@@ -1021,7 +1021,7 @@
           <option value="錯誤回報" data-i18n="feedbackBug">錯誤回報</option>
           <option value="功能建議" data-i18n="feedbackSuggestion">功能建議</option>
         </select>
-        <textarea id="fb-desc" data-i18n-placeholder="fbDescPlaceholder" placeholder="請詳細描述問題或建議，感謝你的回饋。"></textarea>
+        <textarea id="fb-desc" maxlength="2000" data-i18n-placeholder="fbDescPlaceholder" placeholder="請詳細描述問題或建議，感謝你的回饋。"></textarea>
       <div class="fb-star-row" id="fb-star-row">
         <span class="fb-star" data-val="1">★</span>
         <span class="fb-star" data-val="2">★</span>
@@ -1030,7 +1030,7 @@
         <span class="fb-star" data-val="5">★</span>
       </div>
       <div class="fb-star-hint" id="fb-star-hint"></div>
-      <input id="fb-contact" data-i18n-placeholder="fbContactPlaceholder" placeholder="聯絡方式（選填）">
+      <input id="fb-contact" maxlength="100" data-i18n-placeholder="fbContactPlaceholder" placeholder="聯絡方式（選填）">
       <div class="fb-actions">
         <button type="button" class="fb-cancel-btn" onclick="fbClose()" data-i18n="cancelBtn">取消</button>
         <button id="fb-send" type="button" onclick="fbSubmit()" data-i18n="feedbackSubmit">送出回報</button>
@@ -4885,27 +4885,40 @@ function fbHighlight(val){ document.querySelectorAll('.fb-star').forEach(s => s.
 // fb-star listeners moved inside DOMContentLoaded (see below) to ensure DOM is ready
 // and to prevent any exception here from blocking the map initialisation.
 const FB_DESC_MAX = 2000, FB_CONTACT_MAX = 100, FB_COOLDOWN_MS = 30000;
-let fbLastSentAt = 0;
+const FB_SENT_KEY = 'skydex_fb_sent_at';
+let fbLastSentAt = 0, fbSending = false;
+function fbReadSentAt(){
+  try { return Math.max(fbLastSentAt, Number(sessionStorage.getItem(FB_SENT_KEY)) || 0); } catch (e) { return fbLastSentAt; }
+}
+function fbMarkSent(){
+  fbLastSentAt = Date.now();
+  try { sessionStorage.setItem(FB_SENT_KEY, String(fbLastSentAt)); } catch (e) { /* 儲存被封鎖時只靠記憶體 */ }
+}
 async function fbSubmit(){
+  if(fbSending) return;
   const type=document.getElementById('fb-type').value;
   const desc=document.getElementById('fb-desc').value.trim();
   const contact=document.getElementById('fb-contact').value.trim();
   const msgEl=document.getElementById('fb-msg');
   if(!desc){ msgEl.textContent=t('msgEnterContent'); msgEl.style.color='var(--sd-danger)'; return; }
   if(desc.length>FB_DESC_MAX || contact.length>FB_CONTACT_MAX){ msgEl.textContent=t('msgTooLong'); msgEl.style.color='var(--sd-danger)'; return; }
-  if(Date.now()-fbLastSentAt<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
+  if(Date.now()-fbReadSentAt()<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
   msgEl.textContent=t('submitting'); msgEl.style.color='var(--sd-text-2)';
+  const sendBtn=document.getElementById('fb-send');
+  fbSending=true; sendBtn.disabled=true;
   try{
     const res = await fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.origin+location.pathname})});
     if(!res.ok) throw new Error('status '+res.status);
-    fbLastSentAt=Date.now();
+    fbMarkSent();
     msgEl.textContent=t('submitSuccess'); msgEl.style.color='var(--sd-success)';
     document.getElementById('fb-desc').value=''; document.getElementById('fb-contact').value='';
     fbRating=0; fbHighlight(0); document.getElementById('fb-star-hint').textContent='';
     setTimeout(fbClose,1200);
   }catch(err){
     msgEl.textContent=t('submitFail'); msgEl.style.color='var(--sd-danger)';
+  }finally{
+    fbSending=false; sendBtn.disabled=false;
   }
 }
 

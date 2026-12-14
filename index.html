@@ -2478,23 +2478,11 @@ function resetRouteFilters(options = {}) {
   DEFAULT_ROUTE_STATUSES.forEach(v => routeFilters.statuses.add(v));
   if (!options.skipApply) applyRouteFilters();
 }
-function clearActiveAirlineLayers(id) {
-  Object.values(layers[id] || {}).forEach(route => {
-    if (map.hasLayer(route.hit)) map.removeLayer(route.hit);
-    if (map.hasLayer(route.marker)) map.removeLayer(route.marker);
-  });
-  Object.keys(hubMarkers).forEach(key => {
-    if (key.startsWith(`${id}_`) && map.hasLayer(hubMarkers[key])) map.removeLayer(hubMarkers[key]);
-  });
-}
 function applyRouteFilters() {
   closeRoutePopup();
   hideInfoCard();
   clearSelectedAirport();
-  if (map) {
-    clearActiveAirlineLayers(activeAirline);
-    showAirline(activeAirline);
-  }
+  if (map) showAirline(activeAirline);
   renderFilterPanel();
   updateUI();
   const search = document.getElementById("search-input");
@@ -2705,45 +2693,6 @@ window.addEventListener("DOMContentLoaded", () => {
   hubMarkers["VZ_TPE"] = L.circleMarker(HUB_COORDS.TPE, { radius:6, color:"#D9822B", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[7,0] });
 
-  // Build markers for all airlines
-  // 註：這段要放在「Hub markers」區塊之後執行，因為判斷是否要跳過標籤時
-  // 要查詢 hubMarkers 這個物件是否已經有該機場的專屬樞紐標記，藉此避免
-  // 目的地圓點跟樞紐圓點在同一座標疊出兩組文字。
-  AIRLINE_IDS.forEach(id => {
-    const al = AIRLINES[id];
-    const meta = AIRLINE_META_INFO[id] || {};
-    al.forEach(d => {
-      const viewCoord = mapRouteCoord(d, id);
-      const suspended = d.status === "SUSPENDED";
-      const visibleMarker = L.circleMarker(viewCoord, {
-        radius: markerRadius, color: meta.color, fillColor: meta.color,
-        fillOpacity: suspended ? 0.15 : 0.4, weight: 1.5,
-        opacity: suspended ? 0.4 : 1,
-        dashArray: suspended ? "2,3" : null
-      });
-      // 只有在這個機場「真的」已經有專屬樞紐標記(hubMarkers)時才跳過，
-      // 而不是只要它曾經當過某條航線的 origin 就跳過——否則像 NH 國內線網絡
-      // 裡大量只當作轉點、沒有手動建立樞紐標記的機場（NGO、ITM、HKD…等）
-      // 會兩邊都沒有標籤,完全不顯示站名。
-      if (!hubMarkers[`${id}_${d.iata}`]) {
-        visibleMarker.bindTooltip(hubLabelHtml(airportRouteLabel(d.iata)), { permanent: true, direction: "right", offset: [5, 0] });
-      }
-      const hitMarker = L.circleMarker(viewCoord, {
-        radius: hitRadius,
-        stroke: false,
-        fill: true,
-        fillColor: meta.color,
-        fillOpacity: 0.01,
-        opacity: 0,
-        interactive: true,
-        bubblingMouseEvents: false
-      });
-      // 同一目的地可能有多個出發機場（例如 GK 從 NRT/KIX/NGO/FUK 都飛同一城市），
-      // 若只用 iata 當 key 會互相覆蓋，因此改用 iata+origin 複合鍵。
-      layers[id][routeKey(d)] = { marker: visibleMarker, hit: hitMarker };
-    });
-  });
-
   if (!AIRLINES[activeAirline]) activeAirline = "JX";
   resetRouteFilters({ skipApply: true });
   renderFilterPanel();
@@ -2753,6 +2702,63 @@ window.addEventListener("DOMContentLoaded", () => {
   refreshAchievementGalleryButton();
 });
 
+// 航線標記在該航空第一次顯示時才建立並快取；事件只在建立時綁定一次。
+// 需在 hubMarkers 建立完成後呼叫：已有樞紐標記的機場不再重複掛站名標籤。
+function getRouteLayer(d, id) {
+  const key = routeKey(d);
+  if (layers[id][key]) return layers[id][key];
+  const meta = AIRLINE_META_INFO[id] || {};
+  const viewCoord = mapRouteCoord(d, id);
+  const suspended = d.status === "SUSPENDED";
+  const visibleMarker = L.circleMarker(viewCoord, {
+    radius: markerRadius, color: meta.color, fillColor: meta.color,
+    fillOpacity: suspended ? 0.15 : 0.4, weight: 1.5,
+    opacity: suspended ? 0.4 : 1,
+    dashArray: suspended ? "2,3" : null
+  });
+  // 只有在這個機場「真的」已經有專屬樞紐標記(hubMarkers)時才跳過，
+  // 而不是只要它曾經當過某條航線的 origin 就跳過——否則像 NH 國內線網絡
+  // 裡大量只當作轉點、沒有手動建立樞紐標記的機場（NGO、ITM、HKD…等）
+  // 會兩邊都沒有標籤,完全不顯示站名。
+  if (!hubMarkers[`${id}_${d.iata}`]) {
+    visibleMarker.bindTooltip(hubLabelHtml(airportRouteLabel(d.iata)), { permanent: true, direction: "right", offset: [5, 0] });
+  }
+  const hitMarker = L.circleMarker(viewCoord, {
+    radius: hitRadius,
+    stroke: false,
+    fill: true,
+    fillColor: meta.color,
+    fillOpacity: 0.01,
+    opacity: 0,
+    interactive: true,
+    bubblingMouseEvents: false
+  });
+  // Desktop: click handler
+  hitMarker.on("click", (e) => {
+    if (mapWasDragged) { mapWasDragged = false; return; }
+    L.DomEvent.stopPropagation(e);
+    handleMarkerClick(d, id);
+  });
+  // iOS/touch: use touchend to avoid preventDefault blocking synthetic click.
+  let touchMoved = false;
+  hitMarker.on("touchstart", (e) => {
+    touchMoved = false;
+    L.DomEvent.stopPropagation(e);
+  });
+  hitMarker.on("touchmove", () => { touchMoved = true; });
+  hitMarker.on("touchend", (e) => {
+    if (touchMoved || mapWasDragged) { mapWasDragged = false; return; }
+    L.DomEvent.stopPropagation(e);
+    handleMarkerClick(d, id);
+  });
+  // 同一目的地可能有多個出發機場（例如 GK 從 NRT/KIX/NGO/FUK 都飛同一城市），
+  // 若只用 iata 當 key 會互相覆蓋，因此改用 iata+origin 複合鍵。
+  layers[id][key] = { marker: visibleMarker, hit: hitMarker };
+  return layers[id][key];
+}
+
+const MAX_ENTER_ANIMATIONS = 60;
+
 function showAirline(id) {
   const al = getFilteredRoutes(id);
   const meta = AIRLINE_META_INFO[id] || {};
@@ -2760,9 +2766,9 @@ function showAirline(id) {
 
   // Fade/scale previous airline out. Removal is delayed briefly so the transition is visible.
   otherIDs.forEach(otherID => {
-    Object.values(layers[otherID]).forEach(route => hideRouteWithTransition(route, otherID));
+    Object.values(layers[otherID]).forEach(hideRouteWithTransition);
     Object.keys(hubMarkers).forEach(k => {
-      if (k.startsWith(`${otherID}_`)) hideHubWithTransition(hubMarkers[k], otherID);
+      if (k.startsWith(`${otherID}_`)) hideHubWithTransition(hubMarkers[k]);
     });
   });
 
@@ -2774,107 +2780,100 @@ function showAirline(id) {
     })
     .sort((a, b) => a.distance - b.distance);
 
-  orderedRoutes.forEach(({ d }, index) => {
-    const route = layers[id][routeKey(d)];
-    if (!route) return; // 資料缺漏時安全跳過，避免整個畫面壞掉
-
-    if (!map.hasLayer(route.marker)) route.marker.addTo(map);
-    if (!map.hasLayer(route.hit)) route.hit.addTo(map);
-    const markerPath = route.marker.getElement && route.marker.getElement();
-    if (markerPath) markerPath.classList.remove("airline-marker-exit");
-    animateLayerEnter(route.marker, Math.min(index * (isTouchDevice ? 20 : 28), isTouchDevice ? 380 : 520));
-
-    route.hit.off("mouseover").off("mouseout").off("click").off("touchstart").off("touchend").off("pointerdown").off("pointerup").off("tap");
-    // Desktop: click handler
-    route.hit.on("click", (e) => {
-      if (mapWasDragged) { mapWasDragged = false; return; }
-      L.DomEvent.stopPropagation(e);
-      handleMarkerClick(d, id);
-    });
-    // iOS/touch: use touchend to avoid preventDefault blocking synthetic click.
-    let touchMoved = false;
-    route.hit.on("touchstart", (e) => {
-      touchMoved = false;
-      L.DomEvent.stopPropagation(e);
-    });
-    route.hit.on("touchmove", () => { touchMoved = true; });
-    route.hit.on("touchend", (e) => {
-      if (touchMoved || mapWasDragged) { mapWasDragged = false; return; }
-      L.DomEvent.stopPropagation(e);
-      handleMarkerClick(d, id);
-    });
+  // 不再符合條件的標記直接移除；仍符合的保持原狀（不重播動畫、不閃爍）
+  const wantedKeys = new Set(al.map(routeKey));
+  Object.entries(layers[id]).forEach(([key, route]) => {
+    if (!wantedKeys.has(key)) removeRouteNow(route);
   });
 
+  const added = [];
+  orderedRoutes.forEach(({ d }, index) => {
+    const route = getRouteLayer(d, id);
+    const wasExiting = cancelPendingExit(route);
+    const isNew = wasExiting || !map.hasLayer(route.marker);
+    if (wasExiting) resetLayerAnimation(route.marker);
+    if (!map.hasLayer(route.marker)) route.marker.addTo(map);
+    if (!map.hasLayer(route.hit)) route.hit.addTo(map);
+    if (isNew) added.push({ route, index });
+  });
+
+  // 只替目前視野內、由近到遠前 60 個新標記播進場動畫，其餘直接顯示
+  const bounds = map.getBounds();
+  added.filter(({ route }) => bounds.contains(route.marker.getLatLng()))
+    .slice(0, MAX_ENTER_ANIMATIONS)
+    .forEach(({ route, index }) => animateLayerEnter(route.marker, Math.min(index * (isTouchDevice ? 20 : 28), isTouchDevice ? 380 : 520)));
+
   const hubMarker = hubMarkers[`${id}_${meta.hub}`];
-  if (hubMarker && !map.hasLayer(hubMarker)) hubMarker.addTo(map);
+  const wantedHubs = new Set();
+  if (hubMarker) wantedHubs.add(hubMarker);
   if (id === "BR") {
     const hasTsaRoutes = al.some(d => d.origin === "TSA" || d.origin === "BOTH");
-    if (hasTsaRoutes && hubMarkers["BR_TSA"] && !map.hasLayer(hubMarkers["BR_TSA"])) hubMarkers["BR_TSA"].addTo(map);
+    if (hasTsaRoutes && hubMarkers["BR_TSA"] ) wantedHubs.add(hubMarkers["BR_TSA"]);
     const hasKhhRoutes = al.some(d => d.origin === "KHH");
-    if (hasKhhRoutes && hubMarkers["BR_KHH"] && !map.hasLayer(hubMarkers["BR_KHH"])) hubMarkers["BR_KHH"].addTo(map);
+    if (hasKhhRoutes && hubMarkers["BR_KHH"] ) wantedHubs.add(hubMarkers["BR_KHH"]);
   }
   if (id === "JX") {
     const hasRmqRoutes = al.some(d => d.origin === "RMQ");
-    if (hasRmqRoutes && hubMarkers["JX_RMQ"] && !map.hasLayer(hubMarkers["JX_RMQ"])) hubMarkers["JX_RMQ"].addTo(map);
+    if (hasRmqRoutes && hubMarkers["JX_RMQ"] ) wantedHubs.add(hubMarkers["JX_RMQ"]);
   }
   if (id === "IT") {
     const hasTnnRoutes = al.some(d => d.origin === "TNN");
-    if (hasTnnRoutes && hubMarkers["IT_TNN"] && !map.hasLayer(hubMarkers["IT_TNN"])) hubMarkers["IT_TNN"].addTo(map);
+    if (hasTnnRoutes && hubMarkers["IT_TNN"] ) wantedHubs.add(hubMarkers["IT_TNN"]);
   }
   if (id === "MF") {
     ["FOC","HGH"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MF_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "MU") {
     ["SHA","NKG","NGB","WUH","TAO","TFU","KMG","XIY","PKX","FOC"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MU_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "KE") {
     ["GMP","CJU","PUS"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`KE_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "GK") {
     ["KIX","NGO","FUK"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`GK_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "NH") {
     ["NRT","KIX"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`NH_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "VN") {
     ["SGN","DAD"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`VN_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "MM") {
     ["NRT","HND","NGO","CTS","FUK","OKA"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MM_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "CI") {
     ["TSA","KHH","RMQ"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`CI_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "VJ") {
@@ -2895,10 +2894,16 @@ function showAirline(id) {
   Object.keys(hubMarkers).forEach(k => {
     if (!k.startsWith(`${id}_`)) return;
     const marker = hubMarkers[k];
-    if (map.hasLayer(marker)) {
-      const path = marker.getElement && marker.getElement();
-      if (path) path.classList.remove("airline-marker-exit");
+    if (!wantedHubs.has(marker)) { removeHubNow(marker); return; }
+    const wasExiting = cancelPendingExit(marker);
+    if (wasExiting) resetLayerAnimation(marker);
+    if (!map.hasLayer(marker)) {
+      marker.addTo(map);
       animateLayerEnter(marker, 0);
+    } else if (wasExiting) {
+      animateLayerEnter(marker, 0);
+    } else if (added.length) {
+      marker.bringToFront(); // 保持樞紐圓點蓋在新加入的航點上面
     }
   });
 

@@ -2591,6 +2591,7 @@ window.addEventListener("DOMContentLoaded", () => {
   }).setView([25, 115], 3);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     opacity: 0.9,
+    updateWhenZooming: false,
     // 不加 noWrap：底圖圖磚會依經度自動換算對應的正確地理位置並無限重複，
     // 這樣經度超過 180 的座標（美洲、AF/EY 等跨洲航線）才能顯示正確的實際地形，也才能無限循環捲動。
     referrerPolicy: "strict-origin-when-cross-origin",

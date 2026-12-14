@@ -56,6 +56,7 @@ CASE_SENSITIVE_ALIASES: dict[str, list[str]] = {
 
 MIN_DERIVED_LEN = 4
 MIN_ALIAS_LEN = 3
+MAX_FEED_BYTES = 2 * 1024 * 1024
 
 
 class FeedError(Exception):
@@ -224,6 +225,11 @@ def _child_text(item, name: str) -> str:
 
 
 def parse_items(payload: bytes) -> list[dict[str, str]]:
+    # DTD/實體宣告可用來做實體展開攻擊；RSS 不需要它們。
+    # NUL byte 代表 UTF-16/32，會讓下面的位元組比對失效，一併拒絕。
+    lowered = payload.lower()
+    if b"\x00" in payload or b"<!doctype" in lowered or b"<!entity" in lowered:
+        raise FeedError("refusing XML with DOCTYPE/ENTITY or non-UTF-8 compatible encoding")
     try:
         root = ET.fromstring(payload)
     except ET.ParseError as exc:
@@ -261,7 +267,10 @@ def fetch_feed(url: str) -> bytes:
             status = getattr(response, "status", 200)
             if status != 200:
                 raise FeedError(f"HTTP {status} from {url}")
-            return response.read()
+            payload = response.read(MAX_FEED_BYTES + 1)
+            if len(payload) > MAX_FEED_BYTES:
+                raise FeedError(f"feed from {url} is larger than {MAX_FEED_BYTES} bytes")
+            return payload
     except FeedError:
         raise
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
@@ -514,6 +523,13 @@ def self_test(airline_data: Path) -> int:
         "Cathay Pacific opens" in parsed[0]["description"] and "Hong Kong" in parsed[0]["description"],
         parsed[0]["description"],
     )
+    for bad in (b'<!DOCTYPE rss><rss/>', b'<!ENTITY x "y"><rss/>', "<rss/>".encode("utf-16")):
+        try:
+            parse_items(bad)
+            check(False, f"accepted unsafe XML {bad[:20]!r}")
+        except FeedError:
+            pass
+
     import tempfile
 
     with tempfile.TemporaryDirectory() as directory:

@@ -86,8 +86,18 @@ def _matching_brace(text: str, open_at: int) -> int:
     i = open_at
     while i < len(text):
         ch = text[i]
-        if ch in ("'", '"'):
+        if ch in ("'", '"', "`"):
             i = _skip_string(text, i)
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end + 1
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise ValueError("unterminated comment in airline-data.js")
+            i = end + 2
             continue
         if ch == "{":
             depth += 1
@@ -542,6 +552,14 @@ def self_test(airline_data: Path) -> int:
     check(unsafe == [], f"non-http link kept: {unsafe}")
 
     check(main(["--feed", "http://example.com/rss"]) == 2, "--feed accepted http")
+
+    for source in (
+        "{ // } '\n a: 1 }",
+        "{ /* } \" */ a: 1 }",
+        "{ a: `}${x}` }",
+        "{ a: 'http://x' }",
+    ):
+        check(_matching_brace(source, 0) == len(source) - 1, f"brace matching failed: {source!r}")
 
     import tempfile
 

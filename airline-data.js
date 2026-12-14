@@ -1444,7 +1444,7 @@ try {
     city: "哈爾濱",
     airportName: "Harbin Taiping International Airport",
     country: "China",
-    coords: [45.6234, 126.2503],
+    coords: [45.6234, 126.25],
     region: "CHINA",
     frequency: 4,
     frequencyType: "weekly",

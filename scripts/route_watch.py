@@ -13,8 +13,10 @@ failure is logged and exits 0 without touching the file.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import http.client
+import io
 import json
 import os
 import re
@@ -597,7 +599,10 @@ def self_test(airline_data: Path) -> int:
         broken.write_text('{"link":"https://example.com/keep","title":"stay"}\n', encoding="utf-8")
         before = broken.read_bytes()
         print("checking that a refused feed leaves the hits file untouched")
-        status = scan(airline_data, broken, "http://127.0.0.1:9/rss")
+        # 攔住 stdout，避免故意失敗的測試在 Actions 上產生假的 ::warning::
+        with contextlib.redirect_stdout(io.StringIO()) as captured:
+            status = scan(airline_data, broken, "http://127.0.0.1:9/rss")
+        check("::warning" in captured.getvalue(), "feed failure did not emit a workflow warning")
         check(status == 0, f"feed failure exited {status}")
         check(broken.read_bytes() == before, "feed failure modified the hits file")
 

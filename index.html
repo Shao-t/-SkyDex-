@@ -2621,6 +2621,20 @@ window.addEventListener("DOMContentLoaded", () => {
     .bindTooltip(hubLabelHtml(hubLabelText("FUK")), { permanent:true, direction:"right", offset:[7,0] });
   hubMarkers["MM_OKA"] = L.circleMarker(HUB_COORDS.OKA, { radius:6, color:"#E4007F", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("OKA")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["VJ_HAN"] = L.circleMarker(HUB_COORDS.HAN, { radius:8, color:"#EC1C24", fillColor:"#EC1C24", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("HAN")), { permanent:true, direction:"right", offset:[9,0] });
+  hubMarkers["VJ_TPE"] = L.circleMarker(HUB_COORDS.TPE, { radius:6, color:"#EC1C24", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["VJ_KHH"] = L.circleMarker(HUB_COORDS.KHH, { radius:6, color:"#EC1C24", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("KHH")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["VJ_RMQ"] = L.circleMarker(HUB_COORDS.RMQ, { radius:6, color:"#EC1C24", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("RMQ")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["VJ_TNN"] = L.circleMarker(HUB_COORDS.TNN, { radius:6, color:"#EC1C24", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("TNN")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["VZ_BKK"] = L.circleMarker(HUB_COORDS.BKK, { radius:8, color:"#D9822B", fillColor:"#D9822B", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("BKK")), { permanent:true, direction:"right", offset:[9,0] });
+  hubMarkers["VZ_TPE"] = L.circleMarker(HUB_COORDS.TPE, { radius:6, color:"#D9822B", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[7,0] });
 
   // Build markers for all airlines
   // 註：這段要放在「Hub markers」區塊之後執行，因為判斷是否要跳過標籤時
@@ -2791,6 +2805,20 @@ function showAirline(id) {
     ["TSA","KHH","RMQ"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`CI_${o}`];
+      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+    });
+  }
+  if (id === "VJ") {
+    ["TPE","KHH","RMQ","TNN"].forEach(o => {
+      const hasRoutes = al.some(d => d.origin === o);
+      const marker = hubMarkers[`VJ_${o}`];
+      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+    });
+  }
+  if (id === "VZ") {
+    ["TPE"].forEach(o => {
+      const hasRoutes = al.some(d => d.origin === o);
+      const marker = hubMarkers[`VZ_${o}`];
       if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
     });
   }

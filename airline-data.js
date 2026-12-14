@@ -49,6 +49,8 @@ window.AIRLINE_META = {
   TG: { legalName:"Thai Airways International Public Company Limited", commercialName:"Thai Airways International", shortName:"泰國航空", fullName:"Thai Airways International", hub:"BKK", alliance:"Star Alliance", color:"#5C2D91", colorDim:"rgba(92,45,145,0.35)", hubCoords:[13.69,100.7501] },
   AA: { legalName:"American Airlines, Inc.", commercialName:"American Airlines", shortName:"美國航空", fullName:"American Airlines", hub:"DFW", alliance:"oneworld", color:"#C8102E", colorDim:"rgba(200,16,46,0.35)", hubCoords:[32.8998,-97.0403] },
   MM: { legalName:"樂桃航空株式會社", commercialName:"Peach Aviation", shortName:"樂桃航空", fullName:"Peach Aviation", hub:"KIX", alliance:"Independent", color:"#E4007F", colorDim:"rgba(228,0,127,0.35)", hubCoords:[34.4347,135.244] },
+  VJ: { legalName:"越捷航空股份公司", commercialName:"Vietjet Air", shortName:"越捷航空", fullName:"Vietjet Air", hub:"HAN", alliance:"Independent", color:"#EC1C24", colorDim:"rgba(236,28,36,0.35)", hubCoords:[21.2212,105.8072] },
+  VZ: { legalName:"泰越捷航空", commercialName:"Thai Vietjet Air", shortName:"泰越捷", fullName:"Thai Vietjet Air", hub:"BKK", alliance:"Independent", color:"#D9822B", colorDim:"rgba(217,130,43,0.35)", hubCoords:[13.69,100.7501] },
 };
 
 window.AIRPORT_MASTER = {
@@ -2439,5 +2441,39 @@ delete window.applyAirFranceMinimalRoutes;
     if (!airport) throw new Error(`MU route airport missing from AIRPORT_MASTER: ${iata}`);
     window.AIRLINE_DATA.MU.push({ iata, ...airport, frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"SHA", airline:"MU", alliance:"SkyTeam", status, ...(extra || {}) });
     existing.add(key);
+  });
+})();
+// ─── 2026-12 VJ 越捷航空／VZ 泰越捷航空：台灣出發航線（只做 TPE／KHH／RMQ／TNN） ─────────────
+// 起點一律是台灣機場；不收越南或泰國境內線，也不收沒有台灣機場的航段。
+// 只寫「兩個獨立權威來源都確認有在飛」的航線；frequency 只在兩個來源一致時填，否則留 null（與 IT 同做法）。
+// 班次單位：每週單向（台灣出發）。2026-12-14 查證；11～12 月暫時減班已在 12/4～12/9 前結束，這裡寫的是減班後的班次。
+(() => {
+  const groups = [
+    ["VJ", [
+      ["TPE","HAN","ACTIVE",14,["VJ941","VJ942","VJ943"]],
+      ["TPE","SGN","ACTIVE",null,["VJ842","VJ843"]],
+      ["TPE","PQC","ACTIVE",null,["VJ844","VJ845"]],
+      ["KHH","HAN","ACTIVE",14,["VJ946","VJ947"]],
+      ["KHH","SGN","ACTIVE",null,["VJ885","VJ886"]],
+      ["RMQ","HAN","ACTIVE",14,["VJ948","VJ949"]],
+      ["RMQ","SGN","ACTIVE",null,["VJ852","VJ853"]],
+      ["TNN","HAN","ACTIVE",4,["VJ1942","VJ1943"]],
+    ]],
+    ["VZ", [
+      ["TPE","KIX","ACTIVE",7,["VZ566","VZ567"]],
+      ["TPE","OKA","ACTIVE",7,["VZ568","VZ569"]],
+    ]],
+  ];
+  groups.forEach(([code, routes]) => {
+    window.AIRLINE_DATA[code] = window.AIRLINE_DATA[code] || [];
+    const existing = new Set(window.AIRLINE_DATA[code].map(route => `${route.origin}:${route.iata}`));
+    routes.forEach(([origin, iata, status, frequency, flightNumbers]) => {
+      const key = `${origin}:${iata}`;
+      if (existing.has(key)) throw new Error(`${code} duplicate route: ${key}`);
+      const airport = window.AIRPORT_MASTER[iata];
+      if (!airport) throw new Error(`${code} route airport missing from AIRPORT_MASTER: ${iata}`);
+      window.AIRLINE_DATA[code].push({ iata, ...airport, frequency, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers, origin, airline:code, alliance:"Independent", status });
+      existing.add(key);
+    });
   });
 })();

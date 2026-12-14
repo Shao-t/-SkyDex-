@@ -273,6 +273,8 @@ def fetch_feed(url: str) -> bytes:
             payload = response.read(MAX_FEED_BYTES + 1)
             if len(payload) > MAX_FEED_BYTES:
                 raise FeedError(f"feed from {url} is larger than {MAX_FEED_BYTES} bytes")
+            if url.startswith("https://") and not response.geturl().startswith("https://"):
+                raise FeedError(f"{url} redirected to a non-https URL")
             return payload
     except FeedError:
         raise
@@ -539,6 +541,8 @@ def self_test(airline_data: Path) -> int:
     unsafe = parse_items(b"<rss><item><title>KLM</title><link>javascript:alert(1)</link></item></rss>")
     check(unsafe == [], f"non-http link kept: {unsafe}")
 
+    check(main(["--feed", "http://example.com/rss"]) == 2, "--feed accepted http")
+
     import tempfile
 
     with tempfile.TemporaryDirectory() as directory:
@@ -601,8 +605,12 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, OSError):
         pass
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    # self-test 直接呼叫 scan() 使用本機 http 位址，不經過下面的命令列限制。
     if args.self_test:
         return self_test(args.airline_data)
+    if not args.feed.startswith("https://"):
+        print("--feed must start with https://", file=sys.stderr)
+        return 2
     return scan(args.airline_data, args.hits, args.feed)
 
 

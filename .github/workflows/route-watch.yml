@@ -59,6 +59,8 @@ jobs:
 
       - name: Scan AeroRoutes
         id: scan
+        env:
+          ROUTE_WATCH_USER_AGENT: ${{ vars.ROUTE_WATCH_USER_AGENT }}
         run: |
           python3 scripts/route_watch.py \
             --airline-data airline-data.js \

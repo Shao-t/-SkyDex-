@@ -243,6 +243,10 @@ def parse_items(payload: bytes) -> list[dict[str, str]]:
             guid = _child_text(element, "guid")
             if guid.startswith(("http://", "https://")):
                 link = guid
+        if not link.startswith(("http://", "https://")):
+            title = _child_text(element, "title")
+            print(f"warning: dropping item without an http(s) link: {title!r}", file=sys.stderr)
+            continue
         items.append(
             {
                 "title": _child_text(element, "title"),
@@ -529,6 +533,9 @@ def self_test(airline_data: Path) -> int:
             check(False, f"accepted unsafe XML {bad[:20]!r}")
         except FeedError:
             pass
+
+    unsafe = parse_items(b"<rss><item><title>KLM</title><link>javascript:alert(1)</link></item></rss>")
+    check(unsafe == [], f"non-http link kept: {unsafe}")
 
     import tempfile
 

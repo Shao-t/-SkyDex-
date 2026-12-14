@@ -1772,7 +1772,9 @@ function animateArrivalPulse(d, id) {
   }, 720);
 }
 
+let finishRouteDraw = null; // 繪製中才有值：立刻顯示完整線條
 function cancelRouteDrawAnimation() {
+  finishRouteDraw = null;
   routeAnimationToken += 1;
   if (routeDrawTimer) {
     window.clearTimeout(routeDrawTimer);
@@ -1808,14 +1810,19 @@ function animateRouteDraw(line, d, id) {
     });
   });
 
-  routeDrawTimer = window.setTimeout(() => {
-    if (token !== routeAnimationToken) return;
+  const showFullLine = () => {
     path.style.transition = "";
     path.style.strokeDasharray = "";
     path.style.strokeDashoffset = "";
     path.style.opacity = "0.65";
     path.classList.remove("route-line-drawing");
     routeDrawTimer = null;
+    finishRouteDraw = null;
+  };
+  finishRouteDraw = () => { cancelRouteDrawAnimation(); showFullLine(); };
+  routeDrawTimer = window.setTimeout(() => {
+    if (token !== routeAnimationToken) return;
+    showFullLine();
     animateArrivalPulse(d, id);
   }, isDashed ? 460 : 1340);
 }
@@ -2596,6 +2603,7 @@ window.addEventListener("DOMContentLoaded", () => {
   updateHubLabelZoom();
   map.on("move zoom", syncRoutePopupPosition);
   map.on("resize", invalidatePopupMetrics);
+  map.on("zoomstart", () => finishRouteDraw?.());
   map.on("click", () => {
     hideInfoCard();
     closeRoutePopup();

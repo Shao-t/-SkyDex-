@@ -7,8 +7,6 @@ const vm = require("vm");
 
 const file = process.argv[2] || path.join(__dirname, "..", "airline-data.js");
 const STATUSES = new Set(["ACTIVE", "SEASONAL", "SCHEDULED", "SUSPENDED"]);
-// status 為 null、尚待人工確認的航線（畫面上視為 ACTIVE）。確認後請填值並從這裡移除。
-const PENDING_STATUS = new Set(["AF:CDG-DXB", "AF:CDG-RUH", "AF:CDG-TLV", "AF:CDG-BEY"]);
 const FLIGHT_NO = /^([A-Z]{2}|[A-Z]\d|\d[A-Z])\d{1,4}[A-Z]?$/;
 
 const errors = [];
@@ -62,7 +60,7 @@ for (const [airline, routes] of Object.entries(AIRLINE_DATA)) {
       if (!FLIGHT_NO.test(flight)) fail(`${id}: 航班號格式錯誤 ${JSON.stringify(flight)}`);
     }
     if (!(route.region in REGION_LABELS)) fail(`${id}: region ${route.region} 不在 REGION_LABELS`);
-    if (!STATUSES.has(route.status) && !(route.status === null && PENDING_STATUS.has(id))) fail(`${id}: status ${JSON.stringify(route.status)} 不合法`);
+    if (!STATUSES.has(route.status)) fail(`${id}: status ${JSON.stringify(route.status)} 不合法`);
     for (const p of patterns) if (p.status != null && !STATUSES.has(p.status)) fail(`${id}: servicePatterns status ${p.status} 不合法`);
     // 東航（MU）分組包含上海航空（FM）
     if (route.airline !== airline && !(airline === "MU" && route.airline === "FM")) fail(`${id}: airline 欄位 ${route.airline} 與分組不符`);

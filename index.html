@@ -78,7 +78,7 @@
 
     /* Route popup (Leaflet popup rendered into a portal layer) */
     #route-popup-layer { position: fixed; inset: 0; z-index: 36; pointer-events: none; }
-    #route-popup-layer .route-popup-portal { position: absolute; margin: 0; pointer-events: auto; }
+    #route-popup-layer .route-popup-portal { position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; }
     #route-popup-layer .leaflet-popup-tip-container { position: absolute; left: var(--route-popup-tip-left, 50%); width: 40px; height: 20px; margin-left: -20px; overflow: hidden; pointer-events: none; }
     #route-popup-layer .leaflet-popup-tip { width: 17px; height: 17px; margin: -10px auto 0; padding: 1px; transform: rotate(45deg); }
     .route-popup .leaflet-popup-content-wrapper {
@@ -2035,6 +2035,7 @@ function hideInfoCard() {
 function closeRoutePopup() {
   cancelRouteDrawAnimation();
   if (activeRoutePopup) {
+    popupResizeObserver?.disconnect();
     activeRoutePopup.element?.remove();
     activeRoutePopup = null;
   }
@@ -2043,31 +2044,49 @@ function closeRoutePopup() {
     activeLine = null;
   }
 }
+// 尺寸只在視窗/地圖 resize 或彈窗內容改變時重量；同一幀內多次 move 只算一次。
+let popupSyncFrame = null;
+let popupMetrics = null;
+function invalidatePopupMetrics() {
+  popupMetrics = null;
+  syncRoutePopupPosition();
+}
 function syncRoutePopupPosition() {
+  if (popupSyncFrame || !activeRoutePopup?.element) return;
+  popupSyncFrame = window.requestAnimationFrame(() => {
+    popupSyncFrame = null;
+    positionRoutePopup();
+  });
+}
+function positionRoutePopup() {
   if (!activeRoutePopup?.element || !map) return;
-  const mapRect = map.getContainer().getBoundingClientRect();
-  const point = map.latLngToContainerPoint(activeRoutePopup.latlng);
-  const anchorX = mapRect.left + point.x;
-  const anchorY = mapRect.top + point.y;
   const popup = activeRoutePopup.element;
-  const popupRect = popup.getBoundingClientRect();
+  if (!popupMetrics) {
+    const mapRect = map.getContainer().getBoundingClientRect();
+    popupMetrics = { left: mapRect.left, top: mapRect.top, width: popup.offsetWidth, height: popup.offsetHeight, vw: window.innerWidth, vh: window.innerHeight };
+  }
+  const m = popupMetrics;
+  const point = map.latLngToContainerPoint(activeRoutePopup.latlng);
+  const anchorX = m.left + point.x;
+  const anchorY = m.top + point.y;
   const gap = isTouchDevice ? 18 : 14;
   const edge = 8;
   const left = Math.min(
-    Math.max(anchorX - popupRect.width / 2, edge),
-    Math.max(edge, window.innerWidth - popupRect.width - edge),
+    Math.max(anchorX - m.width / 2, edge),
+    Math.max(edge, m.vw - m.width - edge),
   );
   const top = Math.min(
-    Math.max(anchorY - popupRect.height - gap, edge),
-    Math.max(edge, window.innerHeight - popupRect.height - edge),
+    Math.max(anchorY - m.height - gap, edge),
+    Math.max(edge, m.vh - m.height - edge),
   );
-  popup.style.left = `${left}px`;
-  popup.style.top = `${top}px`;
+  popup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   popup.style.setProperty(
     "--route-popup-tip-left",
-    `${Math.min(Math.max(anchorX - left, 22), Math.max(22, popupRect.width - 22))}px`,
+    `${Math.min(Math.max(anchorX - left, 22), Math.max(22, m.width - 22))}px`,
   );
 }
+const popupResizeObserver = "ResizeObserver" in window ? new ResizeObserver(invalidatePopupMetrics) : null;
+window.addEventListener("resize", invalidatePopupMetrics);
 function openRouteOverlayPopup(html, latlng) {
   const layer = document.getElementById("route-popup-layer");
   if (!layer) return null;
@@ -2084,8 +2103,12 @@ function openRouteOverlayPopup(html, latlng) {
   const logBtn = element.querySelector("#route-log-btn");
   if (logBtn) logBtn.addEventListener("click", () => logFlightFromPopup(logBtn.dataset.dep, logBtn.dataset.arr, logBtn.dataset.airlineId, logBtn.dataset.flightNo));
   layer.replaceChildren(element);
+  popupMetrics = null;
+  popupResizeObserver?.disconnect();
+  popupResizeObserver?.observe(element);
   const popup = { element, latlng };
-  window.requestAnimationFrame(syncRoutePopupPosition);
+  // activeRoutePopup 由呼叫端在回傳後指定，所以下一輪再定位
+  queueMicrotask(syncRoutePopupPosition);
   return popup;
 }
 function routePatternMapPoints(d, id, pattern) {
@@ -2571,7 +2594,8 @@ window.addEventListener("DOMContentLoaded", () => {
   }
   map.on("zoomend", updateHubLabelZoom);
   updateHubLabelZoom();
-  map.on("move zoom resize", syncRoutePopupPosition);
+  map.on("move zoom", syncRoutePopupPosition);
+  map.on("resize", invalidatePopupMetrics);
   map.on("click", () => {
     hideInfoCard();
     closeRoutePopup();

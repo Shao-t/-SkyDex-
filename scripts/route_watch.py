@@ -27,10 +27,9 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 FEED_URL = "https://www.aeroroutes.com/eng?format=rss"
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
+# 預設誠實標示自己。若來源因此擋掉，可用環境變數覆寫（例如改回瀏覽器字串）。
+USER_AGENT = os.environ.get("ROUTE_WATCH_USER_AGENT") or (
+    "SkyDex-route-watch (+https://github.com/Shao-t/-SkyDex-)"
 )
 
 # Headlines often shorten the commercial name. These are extra phrases, not
@@ -422,6 +421,9 @@ def scan(airline_data: Path, hits_path: Path, feed_url: str) -> int:
         items = parse_items(fetch_feed(feed_url))
     except FeedError as exc:
         print(f"feed fetch failed: {exc}", file=sys.stderr)
+        # GitHub Actions 註解（仍 exit 0）
+        message = str(exc).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::warning title=AeroRoutes feed::feed fetch failed: {message}")
         write_github_output(0)
         return 0
     print(f"feed items: {len(items)}")

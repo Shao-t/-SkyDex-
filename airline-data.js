@@ -2486,6 +2486,8 @@ try {
 try {
 // ─── 2026-12 VJ 越捷航空／VZ 泰越捷航空：台灣出發航線（只做 TPE／KHH／RMQ／TNN） ─────────────
 // 起點一律是台灣機場；不收越南或泰國境內線，也不收沒有台灣機場的航段。
+// 例外：VZ BKK–TPE（BKK–TPE–KIX/OKA/CTS 服務的第一段）以樞紐 BKK 為起點收錄，做法與 TG 相同。
+// 來源：GLOBAL JOURNEY（泰越捷日本官方代理）https://globaljourney.worldcompass.co.jp/vietjet_thailand/ 、AeroRoutes 2026-08-03 https://www.aeroroutes.com/eng/260803-vznw26tw 。班次：VZ566、VZ568 每日，VZ570 每週 4 班，合計每週 18 班。
 // 只寫「兩個獨立權威來源都確認有在飛」的航線；frequency 只在兩個來源一致時填，否則留 null（與 IT 同做法）。
 // 班次單位：每週單向（台灣出發）。2026-12-14 查證；11～12 月暫時減班已在 12/4～12/9 前結束，這裡寫的是減班後的班次。
 (() => {
@@ -2501,6 +2503,7 @@ try {
       ["TNN","HAN","ACTIVE",4,["VJ1942","VJ1943"]],
     ]],
     ["VZ", [
+      ["BKK","TPE","ACTIVE",18,["VZ566","VZ568","VZ570"]],
       ["TPE","KIX","ACTIVE",7,["VZ566","VZ567"]],
       ["TPE","OKA","ACTIVE",7,["VZ568","VZ569"]],
     ]],

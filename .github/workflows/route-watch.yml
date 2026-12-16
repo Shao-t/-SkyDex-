@@ -14,19 +14,22 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: route-watch
   cancel-in-progress: false
 
 jobs:
-  watch:
+  # 處理外部 RSS 內容的 job 只有讀取權限；寫入 route-watch 分支由 publish job 負責。
+  scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      new_count: ${{ steps.scan.outputs.new_count }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: true
 
@@ -59,13 +62,56 @@ jobs:
 
       - name: Scan AeroRoutes
         id: scan
+        env:
+          ROUTE_WATCH_USER_AGENT: ${{ vars.ROUTE_WATCH_USER_AGENT }}
         run: |
           python3 scripts/route_watch.py \
             --airline-data airline-data.js \
             --hits /tmp/route-watch/aeroroutes-hits.jsonl
 
-      - name: Commit new hits onto route-watch
+      - name: Upload new hits
         if: "steps.scan.outputs.new_count != '0' && steps.scan.outputs.new_count != ''"
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: route-watch-hits
+          path: /tmp/route-watch/aeroroutes-hits.jsonl
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: scan
+    if: "needs.scan.outputs.new_count != '0' && needs.scan.outputs.new_count != ''"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: true
+
+      - name: Fetch route-watch
+        run: |
+          set -euo pipefail
+          set +e
+          git ls-remote --exit-code --heads origin route-watch >/dev/null
+          remote_status=$?
+          set -e
+          if [ "$remote_status" -eq 0 ]; then
+            git fetch origin refs/heads/route-watch:refs/remotes/origin/route-watch
+          elif [ "$remote_status" -ne 2 ]; then
+            echo "Could not check origin/route-watch (ls-remote status ${remote_status}). Not updating hits."
+            exit 1
+          fi
+
+      - name: Download new hits
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: route-watch-hits
+          path: /tmp/route-watch
+
+      - name: Commit new hits onto route-watch
         run: |
           set -euo pipefail
           src=/tmp/route-watch/aeroroutes-hits.jsonl

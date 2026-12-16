@@ -13,8 +13,10 @@ failure is logged and exits 0 without touching the file.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import http.client
+import io
 import json
 import os
 import re
@@ -27,10 +29,9 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 FEED_URL = "https://www.aeroroutes.com/eng?format=rss"
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/131.0.0.0 Safari/537.36"
+# 預設誠實標示自己。若來源因此擋掉，可用環境變數覆寫（例如改回瀏覽器字串）。
+USER_AGENT = os.environ.get("ROUTE_WATCH_USER_AGENT") or (
+    "SkyDex-route-watch (+https://github.com/Shao-t/-SkyDex-)"
 )
 
 # Headlines often shorten the commercial name. These are extra phrases, not
@@ -56,6 +57,7 @@ CASE_SENSITIVE_ALIASES: dict[str, list[str]] = {
 
 MIN_DERIVED_LEN = 4
 MIN_ALIAS_LEN = 3
+MAX_FEED_BYTES = 2 * 1024 * 1024
 
 
 class FeedError(Exception):
@@ -86,8 +88,18 @@ def _matching_brace(text: str, open_at: int) -> int:
     i = open_at
     while i < len(text):
         ch = text[i]
-        if ch in ("'", '"'):
+        if ch in ("'", '"', "`"):
             i = _skip_string(text, i)
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end + 1
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            if end < 0:
+                raise ValueError("unterminated comment in airline-data.js")
+            i = end + 2
             continue
         if ch == "{":
             depth += 1
@@ -224,6 +236,11 @@ def _child_text(item, name: str) -> str:
 
 
 def parse_items(payload: bytes) -> list[dict[str, str]]:
+    # DTD/實體宣告可用來做實體展開攻擊；RSS 不需要它們。
+    # NUL byte 代表 UTF-16/32，會讓下面的位元組比對失效，一併拒絕。
+    lowered = payload.lower()
+    if b"\x00" in payload or b"<!doctype" in lowered or b"<!entity" in lowered:
+        raise FeedError("refusing XML with DOCTYPE/ENTITY or non-UTF-8 compatible encoding")
     try:
         root = ET.fromstring(payload)
     except ET.ParseError as exc:
@@ -237,6 +254,10 @@ def parse_items(payload: bytes) -> list[dict[str, str]]:
             guid = _child_text(element, "guid")
             if guid.startswith(("http://", "https://")):
                 link = guid
+        if not link.startswith(("http://", "https://")):
+            title = _child_text(element, "title")
+            print(f"warning: dropping item without an http(s) link: {title!r}", file=sys.stderr)
+            continue
         items.append(
             {
                 "title": _child_text(element, "title"),
@@ -261,7 +282,12 @@ def fetch_feed(url: str) -> bytes:
             status = getattr(response, "status", 200)
             if status != 200:
                 raise FeedError(f"HTTP {status} from {url}")
-            return response.read()
+            payload = response.read(MAX_FEED_BYTES + 1)
+            if len(payload) > MAX_FEED_BYTES:
+                raise FeedError(f"feed from {url} is larger than {MAX_FEED_BYTES} bytes")
+            if url.startswith("https://") and not response.geturl().startswith("https://"):
+                raise FeedError(f"{url} redirected to a non-https URL")
+            return payload
     except FeedError:
         raise
     except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
@@ -409,6 +435,9 @@ def scan(airline_data: Path, hits_path: Path, feed_url: str) -> int:
         items = parse_items(fetch_feed(feed_url))
     except FeedError as exc:
         print(f"feed fetch failed: {exc}", file=sys.stderr)
+        # GitHub Actions 註解（仍 exit 0）
+        message = str(exc).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::warning title=AeroRoutes feed::feed fetch failed: {message}")
         write_github_output(0)
         return 0
     print(f"feed items: {len(items)}")
@@ -514,6 +543,26 @@ def self_test(airline_data: Path) -> int:
         "Cathay Pacific opens" in parsed[0]["description"] and "Hong Kong" in parsed[0]["description"],
         parsed[0]["description"],
     )
+    for bad in (b'<!DOCTYPE rss><rss/>', b'<!ENTITY x "y"><rss/>', "<rss/>".encode("utf-16")):
+        try:
+            parse_items(bad)
+            check(False, f"accepted unsafe XML {bad[:20]!r}")
+        except FeedError:
+            pass
+
+    unsafe = parse_items(b"<rss><item><title>KLM</title><link>javascript:alert(1)</link></item></rss>")
+    check(unsafe == [], f"non-http link kept: {unsafe}")
+
+    check(main(["--feed", "http://example.com/rss"]) == 2, "--feed accepted http")
+
+    for source in (
+        "{ // } '\n a: 1 }",
+        "{ /* } \" */ a: 1 }",
+        "{ a: `}${x}` }",
+        "{ a: 'http://x' }",
+    ):
+        check(_matching_brace(source, 0) == len(source) - 1, f"brace matching failed: {source!r}")
+
     import tempfile
 
     with tempfile.TemporaryDirectory() as directory:
@@ -550,7 +599,10 @@ def self_test(airline_data: Path) -> int:
         broken.write_text('{"link":"https://example.com/keep","title":"stay"}\n', encoding="utf-8")
         before = broken.read_bytes()
         print("checking that a refused feed leaves the hits file untouched")
-        status = scan(airline_data, broken, "http://127.0.0.1:9/rss")
+        # 攔住 stdout，避免故意失敗的測試在 Actions 上產生假的 ::warning::
+        with contextlib.redirect_stdout(io.StringIO()) as captured:
+            status = scan(airline_data, broken, "http://127.0.0.1:9/rss")
+        check("::warning" in captured.getvalue(), "feed failure did not emit a workflow warning")
         check(status == 0, f"feed failure exited {status}")
         check(broken.read_bytes() == before, "feed failure modified the hits file")
 
@@ -576,8 +628,12 @@ def main(argv: list[str] | None = None) -> int:
     except (AttributeError, OSError):
         pass
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    # self-test 直接呼叫 scan() 使用本機 http 位址，不經過下面的命令列限制。
     if args.self_test:
         return self_test(args.airline_data)
+    if not args.feed.startswith("https://"):
+        print("--feed must start with https://", file=sys.stderr)
+        return 2
     return scan(args.airline_data, args.hits, args.feed)
 
 

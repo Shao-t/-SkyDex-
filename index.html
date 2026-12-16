@@ -12,10 +12,10 @@
     gtag('js', new Date());
     gtag('config', 'G-WEYTQDBH2K');
   </script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script src="airline-data.js?v=20260910-vietnam-airlines"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script src="airline-data.js?v=20261214-af-status"></script>
   <script>
     // Supabase 專案連線設定（anon public key，可公開放在前端）
     const SUPABASE_URL = "https://zpdsjrfcpkoogfxkawne.supabase.co";
@@ -1332,7 +1332,7 @@ const STRINGS = {
     msgSaveFail: "儲存失敗，請稍後再試",
     msgRedirectGoogle: "正在跳轉至 Google...",
     msgLoginFail: "登入失敗，請稍後再試",
-    msgEnterContent: "請輸入內容",
+    msgEnterContent: "請輸入內容", msgTooLong: "內容超過長度上限", msgCooldown: "請 30 秒後再送出",
     msgSameAirport: "出發與抵達機場不能相同", confirmDeleteRecord: "確定要刪除這筆飛行紀錄嗎？", confirmDeletePair: "確定要刪除這趟去回程紀錄（共 2 筆）嗎？", msgDeleteFail: "刪除失敗，請稍後再試",
     achProgCountries: "{c}/{t} 航點 · {cc}/{ct} 國家",
     achProgRegions: "{c}/{t} 航點 · {cc}/{ct} 地區",
@@ -1447,7 +1447,7 @@ const STRINGS = {
     msgSaveFail: "Save failed, please try again later",
     msgRedirectGoogle: "Redirecting to Google...",
     msgLoginFail: "Sign-in failed, please try again later",
-    msgEnterContent: "Please enter some content",
+    msgEnterContent: "Please enter some content", msgTooLong: "Content is too long", msgCooldown: "Please wait 30 seconds before sending again",
     msgSameAirport: "Origin and destination cannot be the same", confirmDeleteRecord: "Delete this flight record?", confirmDeletePair: "Delete this round trip (2 records)?", msgDeleteFail: "Delete failed, please try again later",
     achProgCountries: "{c}/{t} airports · {cc}/{ct} countries",
     achProgRegions: "{c}/{t} airports · {cc}/{ct} regions",
@@ -1889,7 +1889,7 @@ function routePopupHtml(d, id) {
         ).join("")}
       </div>
       <button class="route-popup-log-btn" id="route-log-btn"
-        onclick="logFlightFromPopup('${d.origin || "TPE"}','${d.iata}','${id}','${primaryFlightNo.replace(/'/g, "")}')">
+        data-dep="${escHtml(d.origin || "TPE")}" data-arr="${escHtml(d.iata)}" data-airline-id="${id}" data-flight-no="${escHtml(primaryFlightNo)}">
         ${t("logFlightBtn")}
       </button>
     </div>
@@ -1907,7 +1907,7 @@ function originPickerHtml(candidates) {
       </div>
       <div class="origin-pick-list">
         ${candidates.map((c, i) =>
-          `<button class="origin-pick-btn" onclick="pickOrigin(${i})">${hubLabelText(c.origin)}</button>`
+          `<button class="origin-pick-btn" data-origin-index="${i}">${hubLabelText(c.origin)}</button>`
         ).join("")}
       </div>
     </div>
@@ -2015,6 +2015,9 @@ function openRouteOverlayPopup(html, latlng) {
     </div>
     <div class="leaflet-popup-tip-container"><div class="leaflet-popup-tip"></div></div>
   `;
+  element.querySelectorAll("[data-origin-index]").forEach(b => b.addEventListener("click", () => pickOrigin(Number(b.dataset.originIndex))));
+  const logBtn = element.querySelector("#route-log-btn");
+  if (logBtn) logBtn.addEventListener("click", () => logFlightFromPopup(logBtn.dataset.dep, logBtn.dataset.arr, logBtn.dataset.airlineId, logBtn.dataset.flightNo));
   layer.replaceChildren(element);
   const popup = { element, latlng };
   window.requestAnimationFrame(syncRoutePopupPosition);
@@ -2331,7 +2334,7 @@ function optionCounts(routes, accessor) {
   return counts;
 }
 function filterChipHtml(group, value, label, count, active) {
-  return `<button type="button" class="filter-chip${active ? " active" : ""}" data-filter-group="${group}" data-filter-value="${value}" onclick="toggleRouteFilter('${group}','${value}')" aria-pressed="${active}">
+  return `<button type="button" class="filter-chip${active ? " active" : ""}" data-filter-group="${escHtml(group)}" data-filter-value="${escHtml(value)}" aria-pressed="${active}">
     <span>${label}</span>${Number.isFinite(count) ? `<span class="filter-chip-count">${count}</span>` : ""}
   </button>`;
 }
@@ -2371,6 +2374,7 @@ function renderFilterPanel() {
       </div>
       <div id="filter-empty">${t("filterEmptyMsg")}</div>
     </div>`;
+  groups.querySelectorAll(".filter-chip").forEach(b => b.addEventListener("click", () => toggleRouteFilter(b.dataset.filterGroup, b.dataset.filterValue)));
   updateFilterSummary();
 }
 function updateFilterSummary() {
@@ -2507,7 +2511,7 @@ window.addEventListener("DOMContentLoaded", () => {
     // 不加 noWrap：底圖圖磚會依經度自動換算對應的正確地理位置並無限重複，
     // 這樣經度超過 180 的座標（美洲、AF/EY 等跨洲航線）才能顯示正確的實際地形，也才能無限循環捲動。
     referrerPolicy: "strict-origin-when-cross-origin",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
   }).addTo(map);
   function updateHubLabelZoom() {
     map.getContainer().classList.toggle("zoomed-in-labels", map.getZoom() >= 6);
@@ -2903,12 +2907,13 @@ function updateAirlinePicker() {
     const a = AIRLINE_META_INFO[id] || {};
     const commercialName = airlineCommercialName(id);
     const active = activeAirline === id;
-    return `<button type="button" class="picker-option${active ? " active" : ""}" style="--option-index:${index}" onclick="pickAirline('${id}')" role="option" aria-selected="${active}">
+    return `<button type="button" class="picker-option${active ? " active" : ""}" style="--option-index:${index}" data-airline-id="${id}" role="option" aria-selected="${active}">
       <span class="picker-option-dot" style="background:${a.color || "#999"}"></span>
       <span class="picker-option-label">${commercialName}</span>
       ${active ? '<svg class="picker-option-check" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}
     </button>`;
   }).join("");
+  panel.querySelectorAll("[data-airline-id]").forEach(b => b.addEventListener("click", () => pickAirline(b.dataset.airlineId)));
 }
 function openAirlinePicker() {
   closeFilterPanel();
@@ -3604,7 +3609,7 @@ function onSearch(val) {
   input.style.borderColor = "rgba(255,255,255,0.34)";
   const hits = getGlobalSearchHits(q);
   if (hits.length === 0) {
-    resultsEl.innerHTML = `<div class="global-search-empty">${fmt("searchNoResult", { q: q.replace(/[<>]/g, "") })}</div>`;
+    resultsEl.innerHTML = `<div class="global-search-empty">${fmt("searchNoResult", { q: escHtml(q) })}</div>`;
     resultsEl.style.display = "block";
     return;
   }
@@ -3615,7 +3620,7 @@ function onSearch(val) {
     const originLabel = hubLabelText(d.origin) || "—";
     const status = globalSearchStatusLabel(d);
     return `<div class="global-result-item" style="--airline-color:${meta.color || "#6ea8ff"}"
-      onclick="selectGlobalRoute('${id}','${d.iata}','${d.origin || ""}')">
+      data-airline-id="${id}" data-iata="${escHtml(d.iata)}" data-origin="${escHtml(d.origin || "")}">
       <span class="global-airline-code">${id}</span>
       <span class="global-result-main">
         <span class="global-result-route"><span>${originLabel.split(" ")[0]}</span><span>→</span><span>${d.iata}</span><span class="global-result-city">${cityName(d.iata, d.city) || ""}</span></span>
@@ -3624,6 +3629,7 @@ function onSearch(val) {
       <span class="global-result-status">${status}</span>
     </div>`;
   }).join("");
+  resultsEl.querySelectorAll(".global-result-item").forEach(el => el.addEventListener("click", () => selectGlobalRoute(el.dataset.airlineId, el.dataset.iata, el.dataset.origin)));
   resultsEl.style.display = "block";
 }
 
@@ -3758,17 +3764,17 @@ function renderFlightLogRecords(rows) {
   const cards = [
     {
       label: t('statLongest'),
-      value: longest ? `${longest.dep_iata} → ${longest.arr_iata}` : '—',
+      value: longest ? `${escHtml(longest.dep_iata)} → ${escHtml(longest.arr_iata)}` : '—',
       sub: longest?.distance_km ? `${longest.distance_km.toLocaleString()} km` : '',
     },
     {
       label: t('statTopAirline'),
-      value: topAirlineId ? (window.AIRLINE_META?.[topAirlineId]?.commercialName || topAirlineId) : '—',
+      value: topAirlineId ? escHtml(window.AIRLINE_META?.[topAirlineId]?.commercialName || topAirlineId) : '—',
       sub: topAirlineId ? fmt('tripsN', { n: airlineCounts[topAirlineId] }) : '',
     },
     {
       label: t('statTopDest'),
-      value: topArr || '—',
+      value: topArr ? escHtml(topArr) : '—',
       sub: topArr ? fmt('tripsN', { n: arrCounts[topArr] }) : '',
     },
     {
@@ -3823,14 +3829,16 @@ function renderFlightLogPanel() {
   if (yearFilterEl) {
     if (flightLogRouteFilter) {
       yearFilterEl.innerHTML = `
-        <button type="button" class="flight-log-year-chip active" onclick="clearFlightLogRouteFilter()">
-          ✕ ${flightLogRouteFilter.dep}⇄${flightLogRouteFilter.arr} ${t('routeFilterActive')}
+        <button type="button" class="flight-log-year-chip active">
+          ✕ ${escHtml(flightLogRouteFilter.dep)}⇄${escHtml(flightLogRouteFilter.arr)} ${t('routeFilterActive')}
         </button>
       `;
+      yearFilterEl.querySelector('button').addEventListener('click', clearFlightLogRouteFilter);
     } else {
       yearFilterEl.innerHTML = ['all', ...years].map(y => `
-        <button type="button" class="flight-log-year-chip${flightLogYearFilter === y ? ' active' : ''}" onclick="setFlightLogYearFilter('${y}')">${y === 'all' ? t('filterAll') : fmt('yearN', { y })}</button>
+        <button type="button" class="flight-log-year-chip${flightLogYearFilter === y ? ' active' : ''}" data-year="${escHtml(y)}">${y === 'all' ? t('filterAll') : fmt('yearN', { y: escHtml(y) })}</button>
       `).join('');
+      yearFilterEl.querySelectorAll('[data-year]').forEach(b => b.addEventListener('click', () => setFlightLogYearFilter(b.dataset.year)));
     }
   }
 
@@ -4080,7 +4088,7 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
       <div class="ticket-leg-row">
         <span class="ticket-leg-label">${legLabels[i]}</span>
         <span class="ticket-leg-date">${shortDate(r.flight_date)}</span>
-        <span class="ticket-leg-route">${r.dep_iata} → ${r.arr_iata}</span>
+        <span class="ticket-leg-route">${escHtml(r.dep_iata)} → ${escHtml(r.arr_iata)}</span>
         <span class="ticket-leg-km">${r.distance_km ? r.distance_km.toLocaleString() + ' km' : ''}</span>
       </div>
       ${(airlineName || r.flight_no) ? `<div class="ticket-leg-airline">${[airlineName, r.flight_no ? escHtml(r.flight_no) : ''].filter(Boolean).join(' · ')}</div>` : ''}
@@ -4100,7 +4108,7 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
   entry.dataset.cardKey = cardKey;
   entry.innerHTML = `
     <div class="trip-row">
-      <div class="ticket-checkbox" onclick="toggleCardSelection(event, '${cardKey}')" aria-label="${t("selectCard")}"></div>
+      <div class="ticket-checkbox" aria-label="${t("selectCard")}"></div>
       <div class="trip-card-slot"></div>
     </div>
     <div class="trip-details" inert>
@@ -4108,13 +4116,15 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
         ${metaLine ? `<div class="trip-meta">${metaLine}</div>` : ''}
         ${legRowsHtml}
         ${noteHtml}
-        <button class="trip-edit-btn" type="button" onclick="editFlightLog('${first.id}')">
+        <button class="trip-edit-btn" type="button">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M11.5 2.5l2 2-7.5 7.5-2.6.6.6-2.6 7.5-7.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
           ${t('editRecord')}
         </button>
       </div></div>
     </div>`;
   const details = entry.querySelector('.trip-details');
+  entry.querySelector('.ticket-checkbox').addEventListener('click', (e) => toggleCardSelection(e, cardKey));
+  entry.querySelector('.trip-edit-btn').addEventListener('click', () => editFlightLog(first.id));
   const card = createJourneyCard({
     origin: first.dep_iata,
     destination: first.arr_iata,
@@ -4182,7 +4192,7 @@ async function mergeSelectedFlightLogs() {
   const existingTripId = rows.find(r => r.trip_id)?.trip_id;
   const tripId = existingTripId || (window.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
   try {
-    const { error } = await supabaseClient.from('flight_logs').update({ trip_id: tripId }).in('id', allIds);
+    const { error } = await supabaseClient.from('flight_logs').update({ trip_id: tripId }).in('id', allIds).eq('user_id', currentAuthUser.id);
     if (error) throw error;
     flightLogsCache = await fetchFlightLogs();
     toggleFlightLogSelectMode(); // 合併完自動退出選取模式並重繪
@@ -4208,12 +4218,12 @@ async function maybePairFlightLog(newRow) {
   try {
     const { error } = await supabaseClient.from('flight_logs')
       .update({ paired_log_id: candidate.id })
-      .eq('id', newRow.id);
+      .eq('id', newRow.id).eq('user_id', currentAuthUser.id);
     if (error) throw error;
     firstDone = true;
     const { error: error2 } = await supabaseClient.from('flight_logs')
       .update({ paired_log_id: newRow.id })
-      .eq('id', candidate.id);
+      .eq('id', candidate.id).eq('user_id', currentAuthUser.id);
     if (error2) throw error2;
     secondDone = true;
     flightLogsCache = await fetchFlightLogs();
@@ -4222,7 +4232,7 @@ async function maybePairFlightLog(newRow) {
     console.warn('Pair flight log failed.', error);
     if (firstDone && !secondDone) {
       // 只配到一半（單向配對）：把第一筆還原，避免兩筆資料狀態不對稱
-      try { await supabaseClient.from('flight_logs').update({ paired_log_id: null }).eq('id', newRow.id); } catch (e) { console.warn('Unpair revert failed.', e); }
+      try { await supabaseClient.from('flight_logs').update({ paired_log_id: null }).eq('id', newRow.id).eq('user_id', currentAuthUser.id); } catch (e) { console.warn('Unpair revert failed.', e); }
     }
   }
 }
@@ -4252,7 +4262,7 @@ async function deleteFlightLogFromSheet() {
 
 async function deleteFlightLog(id) {
   try {
-    const { error } = await supabaseClient.from('flight_logs').delete().eq('id', id);
+    const { error } = await supabaseClient.from('flight_logs').delete().eq('id', id).eq('user_id', currentAuthUser.id);
     if (error) throw error;
     flightLogsCache = flightLogsCache.filter(r => r.id !== id);
     renderFlightLogPanel();
@@ -4307,7 +4317,7 @@ function buildMyFlightsLayer(rows) {
       weight: Math.min(1.6 + seg.count * 0.6, 5),
       opacity: 0.82,
       interactive: true,
-    }).bindTooltip(`${seg.dep} ⇄ ${seg.arr}　${fmt('flownTimes', { n: seg.count })}`, { sticky: true })
+    }).bindTooltip(`${escHtml(seg.dep)} ⇄ ${escHtml(seg.arr)}　${fmt('flownTimes', { n: seg.count })}`, { sticky: true })
       .on('click', () => openFlightLogPanelForRoute(seg.dep, seg.arr)));
   });
 
@@ -4533,17 +4543,17 @@ function openEditTripSheet(legs) {
   container.innerHTML = legs.map((leg, i) => `
     <div class="flight-log-field-row">
       <div class="flight-log-field">
-        <label>${t('legN').replace('{n}', i + 1)} · ${leg.dep_iata} → ${leg.arr_iata} · ${t('flightNoOptional')}</label>
-        <input class="et-flightno" data-leg-id="${leg.id}" value="${leg.flight_no ? escHtml(leg.flight_no) : ''}" placeholder="MU5098">
+        <label>${t('legN').replace('{n}', i + 1)} · ${escHtml(leg.dep_iata)} → ${escHtml(leg.arr_iata)} · ${t('flightNoOptional')}</label>
+        <input class="et-flightno" data-leg-id="${escHtml(leg.id)}" value="${leg.flight_no ? escHtml(leg.flight_no) : ''}" placeholder="MU5098">
       </div>
       <div class="flight-log-field">
         <label>${t('dateOnly')}</label>
-        <input type="date" class="et-date" data-leg-id="${leg.id}" value="${leg.flight_date || ''}">
+        <input type="date" class="et-date" data-leg-id="${escHtml(leg.id)}" value="${escHtml(leg.flight_date || '')}">
       </div>
     </div>
     <div class="flight-log-field">
       <label>${t('legN').replace('{n}', i + 1)}${t('legAirline')}</label>
-      <select class="et-airline" data-leg-id="${leg.id}"></select>
+      <select class="et-airline" data-leg-id="${escHtml(leg.id)}"></select>
     </div>
   `).join('');
   legs.forEach(leg => {
@@ -4587,7 +4597,7 @@ async function submitEditTripSheetImpl() {
     for (const u of updates) {
       const { error } = await supabaseClient.from('flight_logs')
         .update({ flight_no: u.flight_no || null, flight_date: u.flight_date, airline_id: u.airline_id || null, note: note || null })
-        .eq('id', u.id);
+        .eq('id', u.id).eq('user_id', currentAuthUser.id);
       if (error) throw error;
     }
     closeEditTripSheet();
@@ -4644,12 +4654,12 @@ async function submitAddFlightSheetImpl() {
     try {
       const { error } = await supabaseClient.from('flight_logs')
         .update({ flight_no: flightNo || null, flight_date: date, note: note || null, airline_id: airlineId || null })
-        .eq('id', editingFlightLogId);
+        .eq('id', editingFlightLogId).eq('user_id', currentAuthUser.id);
       if (error) throw error;
       if (editingPairedLogId) {
         const { error: retErr } = await supabaseClient.from('flight_logs')
           .update({ flight_no: retFlightNo || null, flight_date: retDate, note: note || null, airline_id: retAirlineId || null })
-          .eq('id', editingPairedLogId);
+          .eq('id', editingPairedLogId).eq('user_id', currentAuthUser.id);
         if (retErr) throw retErr;
       }
       closeAddFlightSheet();
@@ -4744,10 +4754,10 @@ async function submitAddFlightSheetImpl() {
     createdIds.push(inboundRow.id);
 
     const { error: pairErr1 } = await supabaseClient.from('flight_logs')
-      .update({ paired_log_id: inboundRow.id }).eq('id', outboundRow.id);
+      .update({ paired_log_id: inboundRow.id }).eq('id', outboundRow.id).eq('user_id', currentAuthUser.id);
     if (pairErr1) throw pairErr1;
     const { error: pairErr2 } = await supabaseClient.from('flight_logs')
-      .update({ paired_log_id: outboundRow.id }).eq('id', inboundRow.id);
+      .update({ paired_log_id: outboundRow.id }).eq('id', inboundRow.id).eq('user_id', currentAuthUser.id);
     if (pairErr2) throw pairErr2;
     dbWriteDone = true;
 
@@ -4760,7 +4770,7 @@ async function submitAddFlightSheetImpl() {
     if (!dbWriteDone && createdIds.length) {
       // 去回程兩筆不是同一筆交易：寫入中途失敗時，盡力刪掉已寫入的紀錄，避免留下孤兒紀錄、重試又重複
       try {
-        const { error: rbErr } = await supabaseClient.from('flight_logs').delete().in('id', createdIds);
+        const { error: rbErr } = await supabaseClient.from('flight_logs').delete().in('id', createdIds).eq('user_id', currentAuthUser.id);
         if (rbErr) console.warn('Rollback failed.', rbErr);
       } catch (rbEx) { console.warn('Rollback failed.', rbEx); }
     }
@@ -4804,7 +4814,7 @@ async function authLoginWithGoogle() {
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.href,
+        redirectTo: location.origin + location.pathname,
         queryParams: { prompt: 'select_account' }
       }
     });
@@ -4874,17 +4884,22 @@ let fbRating = 0;
 function fbHighlight(val){ document.querySelectorAll('.fb-star').forEach(s => s.classList.toggle('active', +s.dataset.val <= val)); }
 // fb-star listeners moved inside DOMContentLoaded (see below) to ensure DOM is ready
 // and to prevent any exception here from blocking the map initialisation.
+const FB_DESC_MAX = 2000, FB_CONTACT_MAX = 100, FB_COOLDOWN_MS = 30000;
+let fbLastSentAt = 0;
 async function fbSubmit(){
   const type=document.getElementById('fb-type').value;
   const desc=document.getElementById('fb-desc').value.trim();
   const contact=document.getElementById('fb-contact').value.trim();
   const msgEl=document.getElementById('fb-msg');
   if(!desc){ msgEl.textContent=t('msgEnterContent'); msgEl.style.color='var(--sd-danger)'; return; }
+  if(desc.length>FB_DESC_MAX || contact.length>FB_CONTACT_MAX){ msgEl.textContent=t('msgTooLong'); msgEl.style.color='var(--sd-danger)'; return; }
+  if(Date.now()-fbLastSentAt<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
   msgEl.textContent=t('submitting'); msgEl.style.color='var(--sd-text-2)';
   try{
     const res = await fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.href})});
+      body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.origin+location.pathname})});
     if(!res.ok) throw new Error('status '+res.status);
+    fbLastSentAt=Date.now();
     msgEl.textContent=t('submitSuccess'); msgEl.style.color='var(--sd-success)';
     document.getElementById('fb-desc').value=''; document.getElementById('fb-contact').value='';
     fbRating=0; fbHighlight(0); document.getElementById('fb-star-hint').textContent='';

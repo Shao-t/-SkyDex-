@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>航線圖鑑 SkyDex</title>
   <!-- Google tag (gtag.js) -->
+  <script>
+    (function () {
+      try {
+        var notrack = new URLSearchParams(location.search).get('notrack');
+        if (notrack === '1') localStorage.ga_notrack = '1';
+        else if (notrack === '0') localStorage.removeItem('ga_notrack');
+        if (localStorage.ga_notrack === '1') window['ga-disable-G-WEYTQDBH2K'] = true;
+      } catch (e) {}
+    })();
+  </script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-WEYTQDBH2K"></script>
   <script>
     window.dataLayer = window.dataLayer || [];

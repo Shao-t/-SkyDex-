@@ -2938,14 +2938,14 @@ function showAirline(id) {
     ["TPE","KHH","RMQ","TNN"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`VJ_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "VZ") {
     ["TPE"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`VZ_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
 

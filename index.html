@@ -61,6 +61,8 @@
     /* ── Map / Leaflet ─────────────────────────────────────────── */
     .leaflet-container { font-family: var(--font-ui); }
     .leaflet-tile { filter: saturate(.58) brightness(.78) contrast(1.08) hue-rotate(4deg); }
+    .hub-pulse span { display: block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--c); box-shadow: 0 0 10px var(--c); opacity: 0; animation: hub-pulse 2.8s ease-out infinite; }
+    @keyframes hub-pulse { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3); opacity: 0; } }
     .hub-label-name { display: none; }
     .zoomed-in-labels .hub-label-name { display: inline; }
     .leaflet-control-zoom { display: none !important; }
@@ -435,6 +437,7 @@
       .leaflet-overlay-pane svg path.airport-marker-spring, .leaflet-overlay-pane svg path.airport-arrival-ring,
       .leaflet-overlay-pane svg path.airline-marker-enter, .leaflet-overlay-pane svg path.airline-marker-exit,
       .leaflet-overlay-pane svg path.airport-selected-ring, #airline-picker-panel.open .picker-option,
+      .hub-pulse span,
       .fb-overlay.show, .fb-overlay.show .fb-box { animation: none !important; }
       #filter-panel, #filter-backdrop, #filter-trigger, .filter-chip, #search-input, #info-card, #airline-chip, #airline-picker-panel { transition-duration: 0.01ms !important; }
     }
@@ -1515,25 +1518,26 @@ function haversine(a, b) {
 }
 const LEFT_SIDE_AIRPORTS = new Set(["ACC", "MAD", "LHR", "LGW", "DUB", "LIS", "AGP", "MAN", "CMN"]);
 
-function bezierArc(s, e) {
-  const eLng = e[1];
-  // 注意：這裡不再對 eLng 做任何額外修正。
-  // 呼叫端（routePatternArc / buildMyFlightsLayer）在傳進來之前，
-  // 已經用 mapRouteCoord／就近取最短路徑邏輯把 s、e 的經度差保證在 ±180° 以內了。
-  // 舊版這裡曾經有「s[1]>0 && e[1]<0 時 eLng+360」的修正，
-  // 那是在還沒有 mapRouteCoord 通用化之前，用來亡羊補牢的殘留邏輯——
-  // 現在傳進來的座標已經算對了，這段舊邏輯反而會把算對的答案又改回錯的那一邊
-  // （例如 AF 飛太平洋、EY 飛美國，都是「起點經度是正數、算對的終點是負數」，
-  //  正好完全踩到這個舊邏輯的判斷條件，被硬改回錯誤方向）。
-  // 扁平版：弧線高度依兩點距離縮放，短程航線弧度輕微，長程航線設上限避免過度隆起。
-  const dist = Math.hypot(e[0] - s[0], eLng - s[1]);
-  const arcHeight = Math.min(Math.max(dist * 0.12, 1.2), 6);
-  const mLat = (s[0]+e[0])/2 + arcHeight, mLng = (s[1]+eLng)/2;
+// 大圓航線 + 輕微固定弧度（短程不會變成直線）。
+// s、e 已由呼叫端用 mapRouteCoord 處理過經度（兩者經度差在 ±180° 內，可大於 180 的絕對值），
+// 這裡把每個點的經度對齊到起點到終點的線性插值附近，確保不會跨 ±180° 斷線。
+function routeArc(s, e) {
+  const r = Math.PI / 180;
+  const [lat1, lon1, lat2, lon2] = [s[0] * r, s[1] * r, e[0] * r, e[1] * r];
+  const angle = 2 * Math.asin(Math.sqrt(Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2));
+  if (angle < 1e-9) return [s, e];
+  const lift = Math.min(Math.max(Math.hypot(e[0] - s[0], e[1] - s[1]) * 0.04, 0.5), 3);
   const pts = [];
   const STEPS = 50;
   for (let i = 0; i <= STEPS; i += 1) {
     const t = i / STEPS;
-    pts.push([(1-t)**2*s[0]+2*(1-t)*t*mLat+t**2*e[0], (1-t)**2*s[1]+2*(1-t)*t*mLng+t**2*eLng]);
+    const a = Math.sin((1 - t) * angle) / Math.sin(angle), b = Math.sin(t * angle) / Math.sin(angle);
+    const x = a * Math.cos(lat1) * Math.cos(lon1) + b * Math.cos(lat2) * Math.cos(lon2);
+    const y = a * Math.cos(lat1) * Math.sin(lon1) + b * Math.cos(lat2) * Math.sin(lon2);
+    const z = a * Math.sin(lat1) + b * Math.sin(lat2);
+    let lng = Math.atan2(y, x) / r;
+    lng += 360 * Math.round((s[1] + (e[1] - s[1]) * t - lng) / 360);
+    pts.push([Math.atan2(z, Math.hypot(x, y)) / r + Math.sin(Math.PI * t) * lift, lng]);
   }
   return pts;
 }
@@ -2141,7 +2145,7 @@ function routePatternArc(d, id, pattern) {
   const points = routePatternMapPoints(d, id, pattern);
   const arc = [];
   for (let i = 1; i < points.length; i += 1) {
-    const segment = bezierArc(points[i - 1], points[i]);
+    const segment = routeArc(points[i - 1], points[i]);
     arc.push(...(arc.length ? segment.slice(1) : segment));
   }
   return arc;
@@ -2725,6 +2729,17 @@ window.addEventListener("DOMContentLoaded", () => {
     .bindTooltip(hubLabelHtml(hubLabelText("BKK")), { permanent:true, direction:"right", offset:[9,0] });
   hubMarkers["VZ_TPE"] = L.circleMarker(HUB_COORDS.TPE, { radius:6, color:"#D9822B", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[7,0] });
+
+  // 主樞紐的脈動光環（HTML 圓環，只動 transform / opacity）；樞紐顯示或移除時一起進出地圖
+  Object.values(hubMarkers).forEach(hub => {
+    if (hub.options.radius !== 8) return;
+    const ring = L.marker(hub.getLatLng(), {
+      interactive: false, keyboard: false,
+      icon: L.divIcon({ className: "hub-pulse", html: `<span style="--c:${hub.options.color}"></span>`, iconSize: [16, 16], iconAnchor: [8, 8] }),
+    });
+    hub.on("add", () => ring.addTo(map));
+    hub.on("remove", () => ring.remove());
+  });
 
   if (!AIRLINES[activeAirline]) activeAirline = "JX";
   resetRouteFilters({ skipApply: true });
@@ -4415,7 +4430,7 @@ function buildMyFlightsLayer(rows) {
     const e = [arrAirport.coords[0], eLng];
     const topAirlineId = Object.keys(seg.airlineCounts).sort((a, b) => seg.airlineCounts[b] - seg.airlineCounts[a])[0];
     const routeColor = (topAirlineId && AIRLINE_META_INFO[topAirlineId]?.color) || '#f0c252';
-    layerItems.push(L.polyline(bezierArc(s, e), {
+    layerItems.push(L.polyline(routeArc(s, e), {
       color: routeColor,
       weight: Math.min(1.6 + seg.count * 0.6, 5),
       opacity: 0.82,

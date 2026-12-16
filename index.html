@@ -78,7 +78,7 @@
 
     /* Route popup (Leaflet popup rendered into a portal layer) */
     #route-popup-layer { position: fixed; inset: 0; z-index: 36; pointer-events: none; }
-    #route-popup-layer .route-popup-portal { position: absolute; margin: 0; pointer-events: auto; }
+    #route-popup-layer .route-popup-portal { position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; }
     #route-popup-layer .leaflet-popup-tip-container { position: absolute; left: var(--route-popup-tip-left, 50%); width: 40px; height: 20px; margin-left: -20px; overflow: hidden; pointer-events: none; }
     #route-popup-layer .leaflet-popup-tip { width: 17px; height: 17px; margin: -10px auto 0; padding: 1px; transform: rotate(45deg); }
     .route-popup .leaflet-popup-content-wrapper {
@@ -1021,7 +1021,7 @@
           <option value="錯誤回報" data-i18n="feedbackBug">錯誤回報</option>
           <option value="功能建議" data-i18n="feedbackSuggestion">功能建議</option>
         </select>
-        <textarea id="fb-desc" data-i18n-placeholder="fbDescPlaceholder" placeholder="請詳細描述問題或建議，感謝你的回饋。"></textarea>
+        <textarea id="fb-desc" maxlength="2000" data-i18n-placeholder="fbDescPlaceholder" placeholder="請詳細描述問題或建議，感謝你的回饋。"></textarea>
       <div class="fb-star-row" id="fb-star-row">
         <span class="fb-star" data-val="1">★</span>
         <span class="fb-star" data-val="2">★</span>
@@ -1030,7 +1030,7 @@
         <span class="fb-star" data-val="5">★</span>
       </div>
       <div class="fb-star-hint" id="fb-star-hint"></div>
-      <input id="fb-contact" data-i18n-placeholder="fbContactPlaceholder" placeholder="聯絡方式（選填）">
+      <input id="fb-contact" maxlength="100" data-i18n-placeholder="fbContactPlaceholder" placeholder="聯絡方式（選填）">
       <div class="fb-actions">
         <button type="button" class="fb-cancel-btn" onclick="fbClose()" data-i18n="cancelBtn">取消</button>
         <button id="fb-send" type="button" onclick="fbSubmit()" data-i18n="feedbackSubmit">送出回報</button>
@@ -1578,8 +1578,40 @@ let routeDrawTimer = null;
 let selectedAirportRing = null;
 let selectedAirportKey = null;
 
+// 與 CSS keyframes 相同的數值；CSS 的 timing function 是逐段套用，所以 easing 寫在每個 keyframe 上。
+function withEasing(easing, frames) { return frames.map(frame => ({ ...frame, easing })); }
+const MARKER_ENTER_FRAMES = withEasing("cubic-bezier(.18,1.28,.38,1)", [
+  { offset: 0, opacity: 0, transform: "scale(.45)" }, { offset: .58, opacity: 1, transform: "scale(1.18)" },
+  { offset: .78, transform: "scale(.96)" }, { offset: 1, opacity: 1, transform: "scale(1)" },
+]);
+const MARKER_SPRING_FRAMES = withEasing("cubic-bezier(.22,1,.36,1)", [
+  { offset: 0, transform: "scale(1)" }, { offset: .2, transform: "scale(.88)" }, { offset: .55, transform: "scale(1.28)" },
+  { offset: .76, transform: "scale(.96)" }, { offset: 1, transform: "scale(1)" },
+]);
+const canUseWAAPI = typeof Element.prototype.animate === "function";
+
+function cancelAnimations(el) {
+  if (el?._skydexAnim) { el._skydexAnim.cancel(); el._skydexAnim = null; }
+}
+function runAnimation(el, frames, timing) {
+  cancelAnimations(el);
+  const anim = el.animate(frames, { fill: "both", ...timing });
+  el._skydexAnim = anim;
+  // 進場結束後移除 fill，讓元素回到原本樣式
+  anim.onfinish = () => { if (el._skydexAnim === anim) cancelAnimations(el); };
+}
+function markerTooltipElement(layer) {
+  return layer.getTooltip?.()?.getElement?.() || null;
+}
+
 function restartPathAnimation(path, className) {
   if (!path || prefersReducedMotion) return;
+  if (canUseWAAPI && className === "airport-marker-spring") {
+    path.style.transformBox = "fill-box";
+    path.style.transformOrigin = "center";
+    runAnimation(path, MARKER_SPRING_FRAMES, { duration: 480 });
+    return;
+  }
   path.classList.remove(className);
   void path.getBoundingClientRect();
   path.classList.add(className);
@@ -1589,7 +1621,10 @@ function restartPathAnimation(path, className) {
 function animateAirportMarker(d, id) {
   const route = layers[id] && layers[id][routeKey(d)];
   const path = route && route.marker && route.marker.getElement();
-  if (path) path.classList.remove("airline-marker-enter", "airline-marker-exit");
+  if (path) {
+    path.classList.remove("airline-marker-enter", "airline-marker-exit");
+    cancelAnimations(path);
+  }
   restartPathAnimation(path, "airport-marker-spring");
 }
 
@@ -1598,60 +1633,90 @@ function animateLayerEnter(layer, delay = 0) {
   const path = layer.getElement && layer.getElement();
   if (!path) return;
   path.classList.remove("airline-marker-exit", "airline-marker-enter");
-  path.style.setProperty("--marker-delay", `${Math.max(0, delay)}ms`);
-  void path.getBoundingClientRect();
-  path.classList.add("airline-marker-enter");
-  window.setTimeout(() => {
-    if (!path.isConnected) return;
-    path.classList.remove("airline-marker-enter");
-    path.style.removeProperty("--marker-delay");
-  }, 520 + Math.max(0, delay));
-}
-
-function hideRouteWithTransition(route, ownerId, animate = true) {
-  if (!route) return;
-  const remove = () => {
-    if (activeAirline === ownerId || !map) return;
-    if (map.hasLayer(route.hit)) map.removeLayer(route.hit);
-    if (map.hasLayer(route.marker)) map.removeLayer(route.marker);
-  };
-  if (prefersReducedMotion || !animate) {
-    remove();
+  const wait = Math.max(0, delay);
+  if (!canUseWAAPI) {
+    path.style.setProperty("--marker-delay", `${wait}ms`);
+    void path.getBoundingClientRect();
+    path.classList.add("airline-marker-enter");
+    window.setTimeout(() => {
+      if (!path.isConnected) return;
+      path.classList.remove("airline-marker-enter");
+      path.style.removeProperty("--marker-delay");
+    }, 520 + wait);
     return;
   }
-  const path = route.marker && route.marker.getElement();
+  path.style.transformBox = "fill-box";
+  path.style.transformOrigin = "center";
+  runAnimation(path, MARKER_ENTER_FRAMES, { duration: 480, delay: wait });
+  // 站名標籤只淡入（transform 是 Leaflet 定位用的，不能動）
+  const label = markerTooltipElement(layer);
+  if (label) runAnimation(label, [{ opacity: 0 }, { opacity: layer.getTooltip().options.opacity }], { duration: 280, delay: wait, easing: "ease-out" });
+}
+
+// 退場：標記沿用 CSS class，標籤同步淡出
+function startExitAnimation(layer) {
+  const path = layer.getElement && layer.getElement();
   if (path) {
+    cancelAnimations(path);
     path.classList.remove("airline-marker-enter");
     path.classList.add("airline-marker-exit");
   }
-  window.setTimeout(remove, 180);
+  const label = markerTooltipElement(layer);
+  if (label && canUseWAAPI) {
+    cancelAnimations(label);
+    label._skydexAnim = label.animate([{ opacity: layer.getTooltip().options.opacity }, { opacity: 0 }], { duration: 170, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  }
+}
+function resetLayerAnimation(layer) {
+  const path = layer.getElement && layer.getElement();
+  if (path) { path.classList.remove("airline-marker-exit"); cancelAnimations(path); }
+  cancelAnimations(markerTooltipElement(layer));
+}
+// 取消尚未完成的退場（例如快速切回原航空）。回傳是否原本正在退場。
+function cancelPendingExit(item) {
+  if (!item.exitTimer) return false;
+  window.clearTimeout(item.exitTimer);
+  item.exitTimer = null;
+  return true;
+}
+function removeRouteNow(route) {
+  cancelPendingExit(route);
+  resetLayerAnimation(route.marker);
+  if (map.hasLayer(route.hit)) map.removeLayer(route.hit);
+  if (map.hasLayer(route.marker)) map.removeLayer(route.marker);
+}
+function removeHubNow(marker) {
+  cancelPendingExit(marker);
+  resetLayerAnimation(marker);
+  if (map.hasLayer(marker)) map.removeLayer(marker);
 }
 
-function hideHubWithTransition(marker, ownerId) {
-  if (!marker || !map || !map.hasLayer(marker)) return;
-  const remove = () => {
-    if (activeAirline !== ownerId && map.hasLayer(marker)) map.removeLayer(marker);
-  };
+function hideRouteWithTransition(route) {
+  if (!route || !map || route.exitTimer) return;
+  if (!map.hasLayer(route.marker) && !map.hasLayer(route.hit)) return;
   if (prefersReducedMotion) {
-    remove();
+    removeRouteNow(route);
     return;
   }
-  const path = marker.getElement && marker.getElement();
-  if (path) {
-    path.classList.remove("airline-marker-enter");
-    path.classList.add("airline-marker-exit");
+  startExitAnimation(route.marker);
+  route.exitTimer = window.setTimeout(() => removeRouteNow(route), 180);
+}
+
+function hideHubWithTransition(marker) {
+  if (!marker || !map || marker.exitTimer || !map.hasLayer(marker)) return;
+  if (prefersReducedMotion) {
+    removeHubNow(marker);
+    return;
   }
-  window.setTimeout(remove, 180);
+  startExitAnimation(marker);
+  marker.exitTimer = window.setTimeout(() => removeHubNow(marker), 180);
 }
 
 // 顯示我的足跡時，暫時把目前航空公司的航點/樞紐標記整批移除（不做淡出動畫，避免跟足跡疊圖的顯示時機打架）。
 function hideActiveAirlineLayers() {
-  Object.values(layers[activeAirline] || {}).forEach(route => {
-    if (map.hasLayer(route.hit)) map.removeLayer(route.hit);
-    if (map.hasLayer(route.marker)) map.removeLayer(route.marker);
-  });
+  Object.values(layers[activeAirline] || {}).forEach(removeRouteNow);
   Object.keys(hubMarkers).forEach(k => {
-    if (k.startsWith(`${activeAirline}_`) && map.hasLayer(hubMarkers[k])) map.removeLayer(hubMarkers[k]);
+    if (k.startsWith(`${activeAirline}_`)) removeHubNow(hubMarkers[k]);
   });
 }
 
@@ -1707,7 +1772,9 @@ function animateArrivalPulse(d, id) {
   }, 720);
 }
 
+let finishRouteDraw = null; // 繪製中才有值：立刻顯示完整線條
 function cancelRouteDrawAnimation() {
+  finishRouteDraw = null;
   routeAnimationToken += 1;
   if (routeDrawTimer) {
     window.clearTimeout(routeDrawTimer);
@@ -1743,14 +1810,19 @@ function animateRouteDraw(line, d, id) {
     });
   });
 
-  routeDrawTimer = window.setTimeout(() => {
-    if (token !== routeAnimationToken) return;
+  const showFullLine = () => {
     path.style.transition = "";
     path.style.strokeDasharray = "";
     path.style.strokeDashoffset = "";
     path.style.opacity = "0.65";
     path.classList.remove("route-line-drawing");
     routeDrawTimer = null;
+    finishRouteDraw = null;
+  };
+  finishRouteDraw = () => { cancelRouteDrawAnimation(); showFullLine(); };
+  routeDrawTimer = window.setTimeout(() => {
+    if (token !== routeAnimationToken) return;
+    showFullLine();
     animateArrivalPulse(d, id);
   }, isDashed ? 460 : 1340);
 }
@@ -1970,6 +2042,7 @@ function hideInfoCard() {
 function closeRoutePopup() {
   cancelRouteDrawAnimation();
   if (activeRoutePopup) {
+    popupResizeObserver?.disconnect();
     activeRoutePopup.element?.remove();
     activeRoutePopup = null;
   }
@@ -1978,31 +2051,49 @@ function closeRoutePopup() {
     activeLine = null;
   }
 }
+// 尺寸只在視窗/地圖 resize 或彈窗內容改變時重量；同一幀內多次 move 只算一次。
+let popupSyncFrame = null;
+let popupMetrics = null;
+function invalidatePopupMetrics() {
+  popupMetrics = null;
+  syncRoutePopupPosition();
+}
 function syncRoutePopupPosition() {
+  if (popupSyncFrame || !activeRoutePopup?.element) return;
+  popupSyncFrame = window.requestAnimationFrame(() => {
+    popupSyncFrame = null;
+    positionRoutePopup();
+  });
+}
+function positionRoutePopup() {
   if (!activeRoutePopup?.element || !map) return;
-  const mapRect = map.getContainer().getBoundingClientRect();
-  const point = map.latLngToContainerPoint(activeRoutePopup.latlng);
-  const anchorX = mapRect.left + point.x;
-  const anchorY = mapRect.top + point.y;
   const popup = activeRoutePopup.element;
-  const popupRect = popup.getBoundingClientRect();
+  if (!popupMetrics) {
+    const mapRect = map.getContainer().getBoundingClientRect();
+    popupMetrics = { left: mapRect.left, top: mapRect.top, width: popup.offsetWidth, height: popup.offsetHeight, vw: window.innerWidth, vh: window.innerHeight };
+  }
+  const m = popupMetrics;
+  const point = map.latLngToContainerPoint(activeRoutePopup.latlng);
+  const anchorX = m.left + point.x;
+  const anchorY = m.top + point.y;
   const gap = isTouchDevice ? 18 : 14;
   const edge = 8;
   const left = Math.min(
-    Math.max(anchorX - popupRect.width / 2, edge),
-    Math.max(edge, window.innerWidth - popupRect.width - edge),
+    Math.max(anchorX - m.width / 2, edge),
+    Math.max(edge, m.vw - m.width - edge),
   );
   const top = Math.min(
-    Math.max(anchorY - popupRect.height - gap, edge),
-    Math.max(edge, window.innerHeight - popupRect.height - edge),
+    Math.max(anchorY - m.height - gap, edge),
+    Math.max(edge, m.vh - m.height - edge),
   );
-  popup.style.left = `${left}px`;
-  popup.style.top = `${top}px`;
+  popup.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   popup.style.setProperty(
     "--route-popup-tip-left",
-    `${Math.min(Math.max(anchorX - left, 22), Math.max(22, popupRect.width - 22))}px`,
+    `${Math.min(Math.max(anchorX - left, 22), Math.max(22, m.width - 22))}px`,
   );
 }
+const popupResizeObserver = "ResizeObserver" in window ? new ResizeObserver(invalidatePopupMetrics) : null;
+window.addEventListener("resize", invalidatePopupMetrics);
 function openRouteOverlayPopup(html, latlng) {
   const layer = document.getElementById("route-popup-layer");
   if (!layer) return null;
@@ -2019,8 +2110,12 @@ function openRouteOverlayPopup(html, latlng) {
   const logBtn = element.querySelector("#route-log-btn");
   if (logBtn) logBtn.addEventListener("click", () => logFlightFromPopup(logBtn.dataset.dep, logBtn.dataset.arr, logBtn.dataset.airlineId, logBtn.dataset.flightNo));
   layer.replaceChildren(element);
+  popupMetrics = null;
+  popupResizeObserver?.disconnect();
+  popupResizeObserver?.observe(element);
   const popup = { element, latlng };
-  window.requestAnimationFrame(syncRoutePopupPosition);
+  // activeRoutePopup 由呼叫端在回傳後指定，所以下一輪再定位
+  queueMicrotask(syncRoutePopupPosition);
   return popup;
 }
 function routePatternMapPoints(d, id, pattern) {
@@ -2413,23 +2508,11 @@ function resetRouteFilters(options = {}) {
   DEFAULT_ROUTE_STATUSES.forEach(v => routeFilters.statuses.add(v));
   if (!options.skipApply) applyRouteFilters();
 }
-function clearActiveAirlineLayers(id) {
-  Object.values(layers[id] || {}).forEach(route => {
-    if (map.hasLayer(route.hit)) map.removeLayer(route.hit);
-    if (map.hasLayer(route.marker)) map.removeLayer(route.marker);
-  });
-  Object.keys(hubMarkers).forEach(key => {
-    if (key.startsWith(`${id}_`) && map.hasLayer(hubMarkers[key])) map.removeLayer(hubMarkers[key]);
-  });
-}
 function applyRouteFilters() {
   closeRoutePopup();
   hideInfoCard();
   clearSelectedAirport();
-  if (map) {
-    clearActiveAirlineLayers(activeAirline);
-    showAirline(activeAirline);
-  }
+  if (map) showAirline(activeAirline);
   renderFilterPanel();
   updateUI();
   const search = document.getElementById("search-input");
@@ -2508,6 +2591,7 @@ window.addEventListener("DOMContentLoaded", () => {
   }).setView([25, 115], 3);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     opacity: 0.9,
+    updateWhenZooming: false,
     // 不加 noWrap：底圖圖磚會依經度自動換算對應的正確地理位置並無限重複，
     // 這樣經度超過 180 的座標（美洲、AF/EY 等跨洲航線）才能顯示正確的實際地形，也才能無限循環捲動。
     referrerPolicy: "strict-origin-when-cross-origin",
@@ -2518,7 +2602,9 @@ window.addEventListener("DOMContentLoaded", () => {
   }
   map.on("zoomend", updateHubLabelZoom);
   updateHubLabelZoom();
-  map.on("move zoom resize", syncRoutePopupPosition);
+  map.on("move zoom", syncRoutePopupPosition);
+  map.on("resize", invalidatePopupMetrics);
+  map.on("zoomstart", () => finishRouteDraw?.());
   map.on("click", () => {
     hideInfoCard();
     closeRoutePopup();
@@ -2640,45 +2726,6 @@ window.addEventListener("DOMContentLoaded", () => {
   hubMarkers["VZ_TPE"] = L.circleMarker(HUB_COORDS.TPE, { radius:6, color:"#D9822B", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[7,0] });
 
-  // Build markers for all airlines
-  // 註：這段要放在「Hub markers」區塊之後執行，因為判斷是否要跳過標籤時
-  // 要查詢 hubMarkers 這個物件是否已經有該機場的專屬樞紐標記，藉此避免
-  // 目的地圓點跟樞紐圓點在同一座標疊出兩組文字。
-  AIRLINE_IDS.forEach(id => {
-    const al = AIRLINES[id];
-    const meta = AIRLINE_META_INFO[id] || {};
-    al.forEach(d => {
-      const viewCoord = mapRouteCoord(d, id);
-      const suspended = d.status === "SUSPENDED";
-      const visibleMarker = L.circleMarker(viewCoord, {
-        radius: markerRadius, color: meta.color, fillColor: meta.color,
-        fillOpacity: suspended ? 0.15 : 0.4, weight: 1.5,
-        opacity: suspended ? 0.4 : 1,
-        dashArray: suspended ? "2,3" : null
-      });
-      // 只有在這個機場「真的」已經有專屬樞紐標記(hubMarkers)時才跳過，
-      // 而不是只要它曾經當過某條航線的 origin 就跳過——否則像 NH 國內線網絡
-      // 裡大量只當作轉點、沒有手動建立樞紐標記的機場（NGO、ITM、HKD…等）
-      // 會兩邊都沒有標籤,完全不顯示站名。
-      if (!hubMarkers[`${id}_${d.iata}`]) {
-        visibleMarker.bindTooltip(hubLabelHtml(airportRouteLabel(d.iata)), { permanent: true, direction: "right", offset: [5, 0] });
-      }
-      const hitMarker = L.circleMarker(viewCoord, {
-        radius: hitRadius,
-        stroke: false,
-        fill: true,
-        fillColor: meta.color,
-        fillOpacity: 0.01,
-        opacity: 0,
-        interactive: true,
-        bubblingMouseEvents: false
-      });
-      // 同一目的地可能有多個出發機場（例如 GK 從 NRT/KIX/NGO/FUK 都飛同一城市），
-      // 若只用 iata 當 key 會互相覆蓋，因此改用 iata+origin 複合鍵。
-      layers[id][routeKey(d)] = { marker: visibleMarker, hit: hitMarker };
-    });
-  });
-
   if (!AIRLINES[activeAirline]) activeAirline = "JX";
   resetRouteFilters({ skipApply: true });
   renderFilterPanel();
@@ -2688,6 +2735,63 @@ window.addEventListener("DOMContentLoaded", () => {
   refreshAchievementGalleryButton();
 });
 
+// 航線標記在該航空第一次顯示時才建立並快取；事件只在建立時綁定一次。
+// 需在 hubMarkers 建立完成後呼叫：已有樞紐標記的機場不再重複掛站名標籤。
+function getRouteLayer(d, id) {
+  const key = routeKey(d);
+  if (layers[id][key]) return layers[id][key];
+  const meta = AIRLINE_META_INFO[id] || {};
+  const viewCoord = mapRouteCoord(d, id);
+  const suspended = d.status === "SUSPENDED";
+  const visibleMarker = L.circleMarker(viewCoord, {
+    radius: markerRadius, color: meta.color, fillColor: meta.color,
+    fillOpacity: suspended ? 0.15 : 0.4, weight: 1.5,
+    opacity: suspended ? 0.4 : 1,
+    dashArray: suspended ? "2,3" : null
+  });
+  // 只有在這個機場「真的」已經有專屬樞紐標記(hubMarkers)時才跳過，
+  // 而不是只要它曾經當過某條航線的 origin 就跳過——否則像 NH 國內線網絡
+  // 裡大量只當作轉點、沒有手動建立樞紐標記的機場（NGO、ITM、HKD…等）
+  // 會兩邊都沒有標籤,完全不顯示站名。
+  if (!hubMarkers[`${id}_${d.iata}`]) {
+    visibleMarker.bindTooltip(hubLabelHtml(airportRouteLabel(d.iata)), { permanent: true, direction: "right", offset: [5, 0] });
+  }
+  const hitMarker = L.circleMarker(viewCoord, {
+    radius: hitRadius,
+    stroke: false,
+    fill: true,
+    fillColor: meta.color,
+    fillOpacity: 0.01,
+    opacity: 0,
+    interactive: true,
+    bubblingMouseEvents: false
+  });
+  // Desktop: click handler
+  hitMarker.on("click", (e) => {
+    if (mapWasDragged) { mapWasDragged = false; return; }
+    L.DomEvent.stopPropagation(e);
+    handleMarkerClick(d, id);
+  });
+  // iOS/touch: use touchend to avoid preventDefault blocking synthetic click.
+  let touchMoved = false;
+  hitMarker.on("touchstart", (e) => {
+    touchMoved = false;
+    L.DomEvent.stopPropagation(e);
+  });
+  hitMarker.on("touchmove", () => { touchMoved = true; });
+  hitMarker.on("touchend", (e) => {
+    if (touchMoved || mapWasDragged) { mapWasDragged = false; return; }
+    L.DomEvent.stopPropagation(e);
+    handleMarkerClick(d, id);
+  });
+  // 同一目的地可能有多個出發機場（例如 GK 從 NRT/KIX/NGO/FUK 都飛同一城市），
+  // 若只用 iata 當 key 會互相覆蓋，因此改用 iata+origin 複合鍵。
+  layers[id][key] = { marker: visibleMarker, hit: hitMarker };
+  return layers[id][key];
+}
+
+const MAX_ENTER_ANIMATIONS = 60;
+
 function showAirline(id) {
   const al = getFilteredRoutes(id);
   const meta = AIRLINE_META_INFO[id] || {};
@@ -2695,9 +2799,9 @@ function showAirline(id) {
 
   // Fade/scale previous airline out. Removal is delayed briefly so the transition is visible.
   otherIDs.forEach(otherID => {
-    Object.values(layers[otherID]).forEach(route => hideRouteWithTransition(route, otherID));
+    Object.values(layers[otherID]).forEach(hideRouteWithTransition);
     Object.keys(hubMarkers).forEach(k => {
-      if (k.startsWith(`${otherID}_`)) hideHubWithTransition(hubMarkers[k], otherID);
+      if (k.startsWith(`${otherID}_`)) hideHubWithTransition(hubMarkers[k]);
     });
   });
 
@@ -2709,107 +2813,100 @@ function showAirline(id) {
     })
     .sort((a, b) => a.distance - b.distance);
 
-  orderedRoutes.forEach(({ d }, index) => {
-    const route = layers[id][routeKey(d)];
-    if (!route) return; // 資料缺漏時安全跳過，避免整個畫面壞掉
-
-    if (!map.hasLayer(route.marker)) route.marker.addTo(map);
-    if (!map.hasLayer(route.hit)) route.hit.addTo(map);
-    const markerPath = route.marker.getElement && route.marker.getElement();
-    if (markerPath) markerPath.classList.remove("airline-marker-exit");
-    animateLayerEnter(route.marker, Math.min(index * (isTouchDevice ? 20 : 28), isTouchDevice ? 380 : 520));
-
-    route.hit.off("mouseover").off("mouseout").off("click").off("touchstart").off("touchend").off("pointerdown").off("pointerup").off("tap");
-    // Desktop: click handler
-    route.hit.on("click", (e) => {
-      if (mapWasDragged) { mapWasDragged = false; return; }
-      L.DomEvent.stopPropagation(e);
-      handleMarkerClick(d, id);
-    });
-    // iOS/touch: use touchend to avoid preventDefault blocking synthetic click.
-    let touchMoved = false;
-    route.hit.on("touchstart", (e) => {
-      touchMoved = false;
-      L.DomEvent.stopPropagation(e);
-    });
-    route.hit.on("touchmove", () => { touchMoved = true; });
-    route.hit.on("touchend", (e) => {
-      if (touchMoved || mapWasDragged) { mapWasDragged = false; return; }
-      L.DomEvent.stopPropagation(e);
-      handleMarkerClick(d, id);
-    });
+  // 不再符合條件的標記直接移除；仍符合的保持原狀（不重播動畫、不閃爍）
+  const wantedKeys = new Set(al.map(routeKey));
+  Object.entries(layers[id]).forEach(([key, route]) => {
+    if (!wantedKeys.has(key)) removeRouteNow(route);
   });
 
+  const added = [];
+  orderedRoutes.forEach(({ d }, index) => {
+    const route = getRouteLayer(d, id);
+    const wasExiting = cancelPendingExit(route);
+    const isNew = wasExiting || !map.hasLayer(route.marker);
+    if (wasExiting) resetLayerAnimation(route.marker);
+    if (!map.hasLayer(route.marker)) route.marker.addTo(map);
+    if (!map.hasLayer(route.hit)) route.hit.addTo(map);
+    if (isNew) added.push({ route, index });
+  });
+
+  // 只替目前視野內、由近到遠前 60 個新標記播進場動畫，其餘直接顯示
+  const bounds = map.getBounds();
+  added.filter(({ route }) => bounds.contains(route.marker.getLatLng()))
+    .slice(0, MAX_ENTER_ANIMATIONS)
+    .forEach(({ route, index }) => animateLayerEnter(route.marker, Math.min(index * (isTouchDevice ? 20 : 28), isTouchDevice ? 380 : 520)));
+
   const hubMarker = hubMarkers[`${id}_${meta.hub}`];
-  if (hubMarker && !map.hasLayer(hubMarker)) hubMarker.addTo(map);
+  const wantedHubs = new Set();
+  if (hubMarker) wantedHubs.add(hubMarker);
   if (id === "BR") {
     const hasTsaRoutes = al.some(d => d.origin === "TSA" || d.origin === "BOTH");
-    if (hasTsaRoutes && hubMarkers["BR_TSA"] && !map.hasLayer(hubMarkers["BR_TSA"])) hubMarkers["BR_TSA"].addTo(map);
+    if (hasTsaRoutes && hubMarkers["BR_TSA"] ) wantedHubs.add(hubMarkers["BR_TSA"]);
     const hasKhhRoutes = al.some(d => d.origin === "KHH");
-    if (hasKhhRoutes && hubMarkers["BR_KHH"] && !map.hasLayer(hubMarkers["BR_KHH"])) hubMarkers["BR_KHH"].addTo(map);
+    if (hasKhhRoutes && hubMarkers["BR_KHH"] ) wantedHubs.add(hubMarkers["BR_KHH"]);
   }
   if (id === "JX") {
     const hasRmqRoutes = al.some(d => d.origin === "RMQ");
-    if (hasRmqRoutes && hubMarkers["JX_RMQ"] && !map.hasLayer(hubMarkers["JX_RMQ"])) hubMarkers["JX_RMQ"].addTo(map);
+    if (hasRmqRoutes && hubMarkers["JX_RMQ"] ) wantedHubs.add(hubMarkers["JX_RMQ"]);
   }
   if (id === "IT") {
     const hasTnnRoutes = al.some(d => d.origin === "TNN");
-    if (hasTnnRoutes && hubMarkers["IT_TNN"] && !map.hasLayer(hubMarkers["IT_TNN"])) hubMarkers["IT_TNN"].addTo(map);
+    if (hasTnnRoutes && hubMarkers["IT_TNN"] ) wantedHubs.add(hubMarkers["IT_TNN"]);
   }
   if (id === "MF") {
     ["FOC","HGH"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MF_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "MU") {
     ["SHA","NKG","NGB","WUH","TAO","TFU","KMG","XIY","PKX","FOC"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MU_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "KE") {
     ["GMP","CJU","PUS"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`KE_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "GK") {
     ["KIX","NGO","FUK"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`GK_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "NH") {
     ["NRT","KIX"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`NH_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "VN") {
     ["SGN","DAD"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`VN_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "MM") {
     ["NRT","HND","NGO","CTS","FUK","OKA"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`MM_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "CI") {
     ["TSA","KHH","RMQ"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`CI_${o}`];
-      if (hasRoutes && marker && !map.hasLayer(marker)) marker.addTo(map);
+      if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }
   if (id === "VJ") {
@@ -2830,10 +2927,16 @@ function showAirline(id) {
   Object.keys(hubMarkers).forEach(k => {
     if (!k.startsWith(`${id}_`)) return;
     const marker = hubMarkers[k];
-    if (map.hasLayer(marker)) {
-      const path = marker.getElement && marker.getElement();
-      if (path) path.classList.remove("airline-marker-exit");
+    if (!wantedHubs.has(marker)) { removeHubNow(marker); return; }
+    const wasExiting = cancelPendingExit(marker);
+    if (wasExiting) resetLayerAnimation(marker);
+    if (!map.hasLayer(marker)) {
+      marker.addTo(map);
       animateLayerEnter(marker, 0);
+    } else if (wasExiting) {
+      animateLayerEnter(marker, 0);
+    } else if (added.length) {
+      marker.bringToFront(); // 保持樞紐圓點蓋在新加入的航點上面
     }
   });
 
@@ -4885,27 +4988,40 @@ function fbHighlight(val){ document.querySelectorAll('.fb-star').forEach(s => s.
 // fb-star listeners moved inside DOMContentLoaded (see below) to ensure DOM is ready
 // and to prevent any exception here from blocking the map initialisation.
 const FB_DESC_MAX = 2000, FB_CONTACT_MAX = 100, FB_COOLDOWN_MS = 30000;
-let fbLastSentAt = 0;
+const FB_SENT_KEY = 'skydex_fb_sent_at';
+let fbLastSentAt = 0, fbSending = false;
+function fbReadSentAt(){
+  try { return Math.max(fbLastSentAt, Number(sessionStorage.getItem(FB_SENT_KEY)) || 0); } catch (e) { return fbLastSentAt; }
+}
+function fbMarkSent(){
+  fbLastSentAt = Date.now();
+  try { sessionStorage.setItem(FB_SENT_KEY, String(fbLastSentAt)); } catch (e) { /* 儲存被封鎖時只靠記憶體 */ }
+}
 async function fbSubmit(){
+  if(fbSending) return;
   const type=document.getElementById('fb-type').value;
   const desc=document.getElementById('fb-desc').value.trim();
   const contact=document.getElementById('fb-contact').value.trim();
   const msgEl=document.getElementById('fb-msg');
   if(!desc){ msgEl.textContent=t('msgEnterContent'); msgEl.style.color='var(--sd-danger)'; return; }
   if(desc.length>FB_DESC_MAX || contact.length>FB_CONTACT_MAX){ msgEl.textContent=t('msgTooLong'); msgEl.style.color='var(--sd-danger)'; return; }
-  if(Date.now()-fbLastSentAt<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
+  if(Date.now()-fbReadSentAt()<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
   msgEl.textContent=t('submitting'); msgEl.style.color='var(--sd-text-2)';
+  const sendBtn=document.getElementById('fb-send');
+  fbSending=true; sendBtn.disabled=true;
   try{
     const res = await fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.origin+location.pathname})});
     if(!res.ok) throw new Error('status '+res.status);
-    fbLastSentAt=Date.now();
+    fbMarkSent();
     msgEl.textContent=t('submitSuccess'); msgEl.style.color='var(--sd-success)';
     document.getElementById('fb-desc').value=''; document.getElementById('fb-contact').value='';
     fbRating=0; fbHighlight(0); document.getElementById('fb-star-hint').textContent='';
     setTimeout(fbClose,1200);
   }catch(err){
     msgEl.textContent=t('submitFail'); msgEl.style.color='var(--sd-danger)';
+  }finally{
+    fbSending=false; sendBtn.disabled=false;
   }
 }
 

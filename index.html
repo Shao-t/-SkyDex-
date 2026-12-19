@@ -2635,6 +2635,8 @@ window.addEventListener("DOMContentLoaded", () => {
     .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[9,0] });
   hubMarkers["JX_RMQ"] = L.circleMarker(HUB_COORDS.RMQ, { radius:6, color:"#9c6c4c", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("RMQ")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["JX_KHH"] = L.circleMarker(HUB_COORDS.KHH, { radius:6, color:"#9c6c4c", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("KHH")), { permanent:true, direction:"right", offset:[7,0] });
   hubMarkers["BR_TPE"] = L.circleMarker(HUB_COORDS.TPE, { radius:8, color:"#00a86b", fillColor:"#00a86b", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("TPE")), { permanent:true, direction:"right", offset:[9,0] });
   hubMarkers["BR_TSA"] = L.circleMarker(HUB_COORDS.TSA, { radius:6, color:"#00a86b", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
@@ -2873,6 +2875,8 @@ function showAirline(id) {
   if (id === "JX") {
     const hasRmqRoutes = al.some(d => d.origin === "RMQ");
     if (hasRmqRoutes && hubMarkers["JX_RMQ"] ) wantedHubs.add(hubMarkers["JX_RMQ"]);
+    const hasKhhRoutes = al.some(d => d.origin === "KHH");
+    if (hasKhhRoutes && hubMarkers["JX_KHH"] ) wantedHubs.add(hubMarkers["JX_KHH"]);
   }
   if (id === "IT") {
     const hasTnnRoutes = al.some(d => d.origin === "TNN");

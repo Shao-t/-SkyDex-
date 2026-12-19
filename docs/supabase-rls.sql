@@ -34,22 +34,28 @@ begin
 end $$;
 
 create policy flight_logs_select_own on public.flight_logs
-  for select to authenticated using (auth.uid() = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 create policy flight_logs_insert_own on public.flight_logs
-  for insert to authenticated with check (auth.uid() = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy flight_logs_update_own on public.flight_logs
-  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy flight_logs_delete_own on public.flight_logs
-  for delete to authenticated using (auth.uid() = user_id);
+  for delete to authenticated using ((select auth.uid()) = user_id);
 
 create policy achievement_states_select_own on public.achievement_states
-  for select to authenticated using (auth.uid() = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 create policy achievement_states_insert_own on public.achievement_states
-  for insert to authenticated with check (auth.uid() = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy achievement_states_update_own on public.achievement_states
-  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy achievement_states_delete_own on public.achievement_states
-  for delete to authenticated using (auth.uid() = user_id);
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- 效能：RLS 與前端都以 user_id 篩選，補上索引
+create index if not exists flight_logs_user_id_idx on public.flight_logs (user_id);
+
+-- 縱深防禦：未登入（anon）不需要任何表權限（本站只用 Google 登入後才存取）
+revoke all on public.flight_logs, public.achievement_states from anon;
 
 -- upsert 需要 user_id 唯一（若已是 primary key / unique 就略過）
 do $$
@@ -114,5 +120,5 @@ select relname, relrowsecurity,
 --    where user_id <> '<帳號B的 user id>' returning id;   -- 預期 0 列
 -- rollback;
 
--- (c) 未登入（anon）應讀到 0 列
+-- (c) 未登入（anon）應被拒絕（permission denied）
 -- begin; set local role anon; select count(*) from public.flight_logs; rollback;

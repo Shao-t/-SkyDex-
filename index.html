@@ -931,8 +931,9 @@
     body.pk-mode #airline-picker { pointer-events: auto; }
 
     #pk-chrome {
-      display: none; position: absolute; z-index: 22; left: 50%; transform: translateX(-50%);
-      top: calc(var(--search-top, 84px) + 52px); width: min(720px, calc(100vw - 420px));
+      display: none; position: absolute; z-index: 22;
+      left: 16px; right: 392px; transform: none;
+      top: calc(var(--search-top, 84px) + 52px); width: auto; max-width: none;
       flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
     }
     body.pk-mode #pk-chrome { display: flex; }
@@ -941,6 +942,7 @@
       background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-md);
       pointer-events: auto; overflow-x: auto; scrollbar-width: none;
     }
+    #pk-region-bar { max-width: 100%; }
     .pk-bar::-webkit-scrollbar { display: none; }
     .pk-airline-chip {
       display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
@@ -1043,7 +1045,7 @@
       .pk-entry-icon { display: block; }
     }
     @media (max-width: 768px) {
-      #pk-chrome { top: calc(var(--search-top, 120px) + 48px); width: calc(100vw - 20px); }
+      #pk-chrome { left: 10px; right: 10px; top: calc(var(--search-top, 120px) + 48px); width: auto; }
       #pk-pair-bar { width: 100%; }
       .pk-airline-chip { max-width: 38%; overflow: hidden; }
       .pk-airline-chip span:last-child { overflow: hidden; text-overflow: ellipsis; }
@@ -5485,6 +5487,20 @@ function pkEnsureRenderer() {
   if (!pkRenderer) pkRenderer = L.canvas({ padding: 0.5 });
   return pkRenderer;
 }
+// 既有 routePatternArc 在中停航段可能把下一段接到 ±360° 的另一個世界副本，
+// Canvas 會把這段畫成橫貫地圖的直線。這裡把相鄰點經度收斂到最短差，必要時再於 ±180° 切開。
+function pkNormalizeArc(points) {
+  if (!Array.isArray(points) || !points.length) return [];
+  const unwrapped = [[points[0][0], points[0][1]]];
+  for (let i = 1; i < points.length; i += 1) {
+    let lng = points[i][1];
+    const prev = unwrapped[i - 1][1];
+    while (lng - prev > 180) lng -= 360;
+    while (prev - lng > 180) lng += 360;
+    unwrapped.push([points[i][0], lng]);
+  }
+  return unwrapped;
+}
 function pkRouteVisibleKind(item) {
   if (item.kind === "overlap") return "overlap";
   return item.side === "a" ? "a" : "b";
@@ -5503,7 +5519,7 @@ function pkDrawArc(item, colors, dense, drawnOverlapOd) {
   patterns.forEach((pattern, index) => {
     const patternStatus = pattern.status || item.d.status || "ACTIVE";
     const isScheduled = displayStatus(patternStatus, patternEffectiveDate(pattern, item.d)) === "SCHEDULED" || scheduled;
-    group.push(L.polyline(routePatternArc(item.d, item.id, pattern), {
+    group.push(L.polyline(pkNormalizeArc(routePatternArc(item.d, item.id, pattern)), {
       renderer: pkEnsureRenderer(),
       color,
       weight: dense ? (index === 0 ? 0.95 : 0.85) : (index === 0 ? 1.9 : 1.6),

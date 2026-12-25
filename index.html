@@ -5487,7 +5487,7 @@ function pkDisposeRenderer() {
   }
 }
 function pkEnsureRenderer() {
-  if (!pkRenderer) pkRenderer = L.canvas({ padding: 0.5 });
+  if (!pkRenderer) pkRenderer = L.canvas({ padding: 0.5, tolerance: isTouchDevice ? 6 : 2 });
   return pkRenderer;
 }
 // 既有 routePatternArc 在中停航段可能把下一段接到 ±360° 的另一個世界副本，
@@ -5525,8 +5525,8 @@ function pkDrawArc(item, colors, dense, drawnOverlapOd) {
     group.push(L.polyline(pkNormalizeArc(routePatternArc(item.d, item.id, pattern)), {
       renderer: pkEnsureRenderer(),
       color,
-      weight: dense ? (index === 0 ? 0.95 : 0.85) : (index === 0 ? 1.9 : 1.6),
-      opacity: dense ? (kind === "overlap" ? 0.8 : 0.26) : (kind === "overlap" ? 0.86 : 0.66),
+      weight: dense ? (index === 0 ? 0.95 : 0.85) : (index === 0 ? 1.2 : 1.05),
+      opacity: dense ? (kind === "overlap" ? 0.5 : 0.26) : (kind === "overlap" ? 0.8 : 0.45),
       dashArray: isScheduled ? "7 7" : null,
       interactive: false,
       lineCap: "round",
@@ -5577,6 +5577,12 @@ function pkVisibleAirports(model) {
   if (pkState.view === "b") return model.exclusiveB;
   return [...new Set([...model.airportsA, ...model.airportsB])];
 }
+// 航點圓點隨縮放放大：遠看小才不會糊成一片
+function pkDotRadius(isHub) {
+  const zoom = map.getZoom();
+  const r = zoom < 4 ? 2 : zoom < 5 ? 2.5 : zoom < 6 ? 3.5 : 5;
+  return isHub ? r + 2 : r;
+}
 function renderPkMap(options = {}) {
   if (!map || !pkState.active) return;
   pkClearMap();
@@ -5601,12 +5607,11 @@ function renderPkMap(options = {}) {
     const isHub = iata === AIRLINE_META_INFO[pkState.a]?.hub || iata === AIRLINE_META_INFO[pkState.b]?.hub;
     const marker = L.circleMarker(coord, {
       renderer: pkEnsureRenderer(),
-      radius: isHub ? 6 : (isTouchDevice ? 5 : 3.5),
+      radius: pkDotRadius(isHub),
       color,
       fillColor: color,
       fillOpacity: 0.9,
-      weight: 1.4,
-      opacity: 1,
+      stroke: false,
       interactive: true,
     });
     marker.on("mouseover", () => { pkHoveredIata = iata; renderPkLabels(); });
@@ -5616,7 +5621,7 @@ function renderPkMap(options = {}) {
       pkFocusAirport(iata);
     });
     layersOut.push(marker);
-    labelCandidates.push({ iata, coord, priority: pkLabelPriority(iata, pkModel), marker });
+    labelCandidates.push({ iata, coord, isHub, priority: pkLabelPriority(iata, pkModel), marker });
   });
   pkLayer = L.layerGroup(layersOut).addTo(map);
   pkLayer._labelCandidates = labelCandidates;
@@ -5911,7 +5916,11 @@ function initPkMode() {
   if (entry) entry.addEventListener("click", togglePkMode);
   pkBindChrome();
   if (map) {
-    map.on("zoomend", () => { if (pkState.active) renderPkLabels(); });
+    map.on("zoomend", () => {
+      if (!pkState.active) return;
+      pkLayer?._labelCandidates?.forEach(item => item.marker.setRadius(pkDotRadius(item.isHub)));
+      renderPkLabels();
+    });
   }
 }
 

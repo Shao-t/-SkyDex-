@@ -441,7 +441,7 @@
       #filter-groups, .filter-panel-footer { padding-left: var(--sd-s3); padding-right: var(--sd-s3); }
       body.filter-open #map { pointer-events: none; }
     }
-    @media (max-width: 360px) { #cockpit-brand { display: none; } }
+    @media (max-width: 480px) { #cockpit-brand { display: none; } }
     @media (prefers-reduced-motion: reduce) {
       .route-popup .leaflet-popup-content-wrapper, .route-popup .leaflet-popup-tip-container,
       .leaflet-overlay-pane svg path.airport-marker-spring, .leaflet-overlay-pane svg path.airport-arrival-ring,
@@ -943,6 +943,7 @@
       pointer-events: auto; overflow-x: auto; scrollbar-width: none;
     }
     #pk-region-bar { max-width: 100%; }
+    @media (min-width: 769px) { #pk-region-bar { flex-wrap: wrap; justify-content: center; } }
     .pk-bar::-webkit-scrollbar { display: none; }
     .pk-airline-chip {
       display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
@@ -1063,6 +1064,8 @@
       body.pk-mode #zoom-ctrl { bottom: calc(108px + env(safe-area-inset-bottom)); }
       body.pk-mode.pk-drawer-expanded #zoom-ctrl { opacity: 0; pointer-events: none; }
     }
+    @media (max-width: 480px) { #header-right { gap: 4px; } }
+    @media (max-width: 360px) { #header-right > button { width: 40px; } }
 
   </style>
 </head>
@@ -5652,6 +5655,7 @@ function pkFocusAirport(iata) {
   const coord = pkAirportCoord(iata);
   if (!coord || !map) return;
   pkState.highlight = iata;
+  if (pkIsMobile()) setPkDrawer(false);
   map.flyTo(coord, Math.max(map.getZoom(), 5), { duration: 0.8 });
   renderPkLabels();
 }

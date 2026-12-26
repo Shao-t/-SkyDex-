@@ -192,17 +192,17 @@
     .picker-option-check { color: var(--sd-text-2); flex-shrink: 0; }
     .stat-value { font-size: 15px; font-weight: 600; }
 
-    /* Header buttons: language · achievements · feedback (one component) */
-    .lang-toggle-btn, .achievement-gallery-button, .fb-fab, #airline-chip {
+    /* Header buttons: language · achievements (one component) */
+    .lang-toggle-btn, .achievement-gallery-button, #airline-chip {
       position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--sd-s1);
       min-width: 40px; width: auto; height: 40px; min-height: 40px; padding: 0 var(--sd-s2);
       border: 1px solid var(--sd-divider); border-radius: var(--sd-r-sm); background: var(--sd-surface); color: var(--sd-text);
       font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: manipulation;
       transition: filter var(--sd-fast) ease, transform var(--sd-fast) var(--sd-ease);
     }
-    .lang-toggle-btn:active, .achievement-gallery-button:active, .fb-fab:active { transform: scale(.97); }
-    @media (hover: hover) { .lang-toggle-btn:hover, .achievement-gallery-button:hover, .fb-fab:hover { filter: brightness(1.15); } }
-    .achievement-gallery-button svg, .fb-fab svg { flex: 0 0 auto; display: block; }
+    .lang-toggle-btn:active, .achievement-gallery-button:active { transform: scale(.97); }
+    @media (hover: hover) { .lang-toggle-btn:hover, .achievement-gallery-button:hover { filter: brightness(1.15); } }
+    .achievement-gallery-button svg { flex: 0 0 auto; display: block; }
     #achievement-gallery-button-count { color: var(--sd-accent); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
     #auth-status-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--sd-text-3); }
     #auth-status-dot.logged-in { background: var(--sd-success); }
@@ -373,12 +373,6 @@
     .fb-overlay.show .fb-box { animation: sd-rise var(--sd-base) var(--sd-ease); }
     .fb-box h3 { margin: 0 0 var(--sd-s3); font-size: 17px; font-weight: 600; color: var(--sd-text); }
     .fb-text { margin-bottom: var(--sd-s2); color: var(--sd-text-2); font-size: 14px; line-height: 1.5; }
-    .fb-box select, .fb-box textarea, .fb-box input {
-      width: 100%; padding: var(--sd-s2); margin-bottom: var(--sd-s1); border: 0; border-radius: var(--sd-r-sm);
-      background: var(--sd-surface-2); color: var(--sd-text); font-size: 16px; outline: none;
-    }
-    .fb-box textarea { resize: none; height: 96px; line-height: 1.5; }
-    .fb-box input::placeholder, .fb-box textarea::placeholder { color: var(--sd-text-3); }
     .fb-actions { display: flex; justify-content: flex-end; gap: var(--sd-s1); margin-top: var(--sd-s1); }
     .fb-actions button {
       min-height: 44px; padding: 0 var(--sd-s4); border: 0; border-radius: var(--sd-r-sm); cursor: pointer;
@@ -387,12 +381,7 @@
     }
     .fb-actions button:active { transform: scale(.97); }
     .fb-actions .fb-cancel-btn { background: none; color: var(--sd-text-2); }
-    #fb-send, #auth-google-btn { background: var(--sd-accent); color: var(--sd-accent-ink); }
-    .fb-star-row { display: flex; gap: 4px; margin-bottom: var(--sd-s1); }
-    .fb-star { font-size: 22px; cursor: pointer; color: var(--sd-text-3); transition: color var(--sd-fast) ease; }
-    .fb-star.active { color: var(--sd-accent); }
-    @media (hover: hover) { .fb-star:hover { color: var(--sd-accent); } }
-    .fb-star-hint { min-height: 16px; margin-bottom: var(--sd-s1); color: var(--sd-text-3); font-size: 12px; }
+    #auth-google-btn { background: var(--sd-accent); color: var(--sd-accent-ink); }
     .fb-msg { min-height: 20px; margin-top: var(--sd-s1); font-size: 14px; }
 
     /* ── Touch / narrow screens ────────────────────────────────── */
@@ -408,9 +397,9 @@
       #airline-picker-panel { position: fixed; top: 0; left: 12px; right: 12px; width: auto; max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
       .picker-option { min-width: 0; }
       .picker-option-label { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
-      .lang-toggle-btn, .achievement-gallery-button, .fb-fab { width: 44px; height: 44px; min-height: 44px; padding: 0; }
+      .lang-toggle-btn, .achievement-gallery-button { width: 44px; height: 44px; min-height: 44px; padding: 0; }
       #airline-chip { height: 44px; min-height: 44px; }
-      .achievement-gallery-button-label, #achievement-gallery-button-count, .fb-fab-label { display: none; }
+      .achievement-gallery-button-label, #achievement-gallery-button-count { display: none; }
       #search-wrap { top: calc(72px + env(safe-area-inset-top)); }
       #search-results { max-height: 48vh; }
       .global-result-item { grid-template-columns: 40px minmax(0, 1fr); }
@@ -850,7 +839,7 @@
     .flight-log-field textarea { resize: vertical; min-height: 44px; }
     .date-select-group { display: flex; gap: var(--sd-s1); }
     .date-select-group select { flex: 1; min-width: 0; padding: var(--sd-s2) var(--sd-s1); text-align: center; }
-    .fb-box select, .flight-log-field select {
+    .flight-log-field select {
       -webkit-appearance: none; appearance: none; padding-right: 36px; border-radius: var(--sd-r-sm);
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%239CA3AF' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 12px;
     }
@@ -934,7 +923,7 @@
 
     #pk-chrome {
       display: none; position: absolute; z-index: 22;
-      left: 16px; right: 490px; transform: none;
+      left: 16px; right: 392px; transform: none;
       top: calc(16px + env(safe-area-inset-top)); width: auto; max-width: none;
       flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
     }
@@ -1069,29 +1058,22 @@
       body.pk-mode #zoom-ctrl { bottom: calc(108px + env(safe-area-inset-bottom)); }
       body.pk-mode.pk-drawer-expanded #zoom-ctrl { opacity: 0; pointer-events: none; }
     }
-    @media (max-width: 480px) { #header-right { gap: 4px; } }
-    @media (max-width: 360px) { #header-right > button { width: 40px; } }
+    @media (max-width: 768px) { #header, #header-right { gap: 6px; } }
 
     /* PK 手機版：對戰列併入頂列；所有欄位間距 6px、高度 44px */
     @media (max-width: 768px) {
-      body.pk-mode #header-right { gap: 6px; }
       body.pk-mode #pk-chrome { top: calc(8px + env(safe-area-inset-top)); gap: 6px; align-items: stretch; }
       #pk-chrome .pk-bar { width: 100%; height: 44px; padding: 0 3px; gap: 2px; justify-content: space-between; overflow: visible; }
-      /* 右側讓出四顆按鈕（4×44 + 4×6） */
-      #pk-chrome #pk-pair-bar { width: auto; margin-right: 200px; }
+      /* 右側讓出三顆按鈕（3×44 + 3×6） */
+      #pk-chrome #pk-pair-bar { width: auto; margin-right: 150px; }
       #pk-chrome .pk-airline-chip, #pk-chrome .pk-icon-btn, #pk-chrome .pk-chip { position: relative; min-height: 36px; height: 36px; }
       #pk-chrome .pk-airline-chip::before, #pk-chrome .pk-icon-btn::before, #pk-chrome .pk-chip::before { content: ""; position: absolute; inset: -4px 0; }
       #pk-chrome .pk-airline-chip { max-width: none; flex: 0 0 auto; overflow: visible; padding: 0 8px; gap: 5px; }
       #pk-chrome .pk-icon-btn { min-width: 32px; padding: 0 6px; }
       #pk-chrome .pk-chip { flex: 1 1 auto; padding: 0 4px; }
     }
-    @media (max-width: 360px) { #pk-chrome #pk-pair-bar { margin-right: 184px; } }
     @media (max-width: 375px) { #pk-chrome .pk-airline-chip { padding: 0 6px; } }
-    /* 太窄的螢幕放不下，對戰列退回按鈕下方 */
-    @media (max-width: 359px) {
-      body.pk-mode #pk-chrome { top: calc(58px + env(safe-area-inset-top)); }
-      #pk-chrome #pk-pair-bar { margin-right: 0; }
-    }
+    @media (max-width: 359px) { #header-right > button { width: 40px; } #pk-chrome #pk-pair-bar { margin-right: 138px; } }
 
   </style>
 </head>
@@ -1134,15 +1116,6 @@
         <span class="achievement-gallery-button-label" id="achievement-gallery-button-label" data-i18n="achievementsBtn">成就</span>
         <span id="achievement-gallery-button-count">0/9</span>
         <span id="auth-status-dot" aria-hidden="true"></span>
-      </button>
-      <button class="fb-fab" id="fb-fab" data-i18n-title="feedbackBtn" data-i18n-aria="feedbackBtn" title="問題回報 / 建議" aria-label="問題回報 / 建議" onclick="fbOpen()">
-        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M8 1.5C4.41 1.5 1.5 4.08 1.5 7.25c0 1.52.65 2.9 1.7 3.9L2.5 14l2.97-1.1C6.35 13.28 7.16 13.5 8 13.5c3.59 0 6.5-2.58 6.5-5.75S11.59 1.5 8 1.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
-          <circle cx="5.5" cy="7.5" r="0.7" fill="currentColor"/>
-          <circle cx="8" cy="7.5" r="0.7" fill="currentColor"/>
-          <circle cx="10.5" cy="7.5" r="0.7" fill="currentColor"/>
-        </svg>
-        <span class="fb-fab-label" data-i18n="feedbackBtn">問題回報 / 建議</span>
       </button>
     </div>
   </div>
@@ -1244,31 +1217,6 @@
     <div class="zoom-btn" onclick="map.zoomIn()">+</div>
     <div class="zoom-btn zoom-out" onclick="map.zoomOut()">−</div>
   </div>
-  <div class="fb-overlay" id="fb-overlay" aria-hidden="true">
-      <div class="fb-box" role="dialog" aria-modal="true">
-        <h3 data-i18n="feedbackTitle">問題回報 / 建議</h3>
-        <select id="fb-type">
-          <option value="錯誤回報" data-i18n="feedbackBug">錯誤回報</option>
-          <option value="功能建議" data-i18n="feedbackSuggestion">功能建議</option>
-        </select>
-        <textarea id="fb-desc" maxlength="2000" data-i18n-placeholder="fbDescPlaceholder" placeholder="請詳細描述問題或建議，感謝你的回饋。"></textarea>
-      <div class="fb-star-row" id="fb-star-row">
-        <span class="fb-star" data-val="1">★</span>
-        <span class="fb-star" data-val="2">★</span>
-        <span class="fb-star" data-val="3">★</span>
-        <span class="fb-star" data-val="4">★</span>
-        <span class="fb-star" data-val="5">★</span>
-      </div>
-      <div class="fb-star-hint" id="fb-star-hint"></div>
-      <input id="fb-contact" maxlength="100" data-i18n-placeholder="fbContactPlaceholder" placeholder="聯絡方式（選填）">
-      <div class="fb-actions">
-        <button type="button" class="fb-cancel-btn" onclick="fbClose()" data-i18n="cancelBtn">取消</button>
-        <button id="fb-send" type="button" onclick="fbSubmit()" data-i18n="feedbackSubmit">送出回報</button>
-      </div>
-      <div class="fb-msg" id="fb-msg"></div>
-    </div>
-  </div>
-
   <div class="fb-overlay" id="auth-overlay" aria-hidden="true">
     <div class="fb-box" role="dialog" aria-modal="true">
       <h3 id="auth-box-title" data-i18n="loginTitle">登入 SkyDex</h3>
@@ -1463,11 +1411,11 @@ function setLang(lang) {
 document.getElementById("lang-toggle-btn").textContent = LANG === "en" ? "中" : "EN";
 const STRINGS = {
   zh: {
-    pageTitle: "航線圖鑑 SkyDex", brandTitle: "航線圖鑑", achievementsBtn: "成就", feedbackBtn: "問題回報 / 建議",
+    pageTitle: "航線圖鑑 SkyDex", brandTitle: "航線圖鑑", achievementsBtn: "成就",
     filterBtn: "篩選", filterPanelTitle: "篩選航線", filterResetBtn: "重設篩選",
-    selectedAirports: "已選航點", feedbackTitle: "問題回報 / 建議",
-    feedbackBug: "錯誤回報", feedbackSuggestion: "功能建議", cancelBtn: "取消",
-    feedbackSubmit: "送出回報", loginTitle: "登入 SkyDex",
+    selectedAirports: "已選航點",
+    cancelBtn: "取消",
+    loginTitle: "登入 SkyDex",
     loginDesc: "使用 Google 帳號登入，成就資料將自動同步到雲端。",
     loginGoogle: "使用 Google 登入", loggedInAs: "已登入：", closeBtn: "關閉",
     logoutBtn: "登出", addFlightLog: "新增飛行紀錄", depIata: "出發 IATA",
@@ -1513,15 +1461,11 @@ const STRINGS = {
     pkDataNote: "資料：SkyDex airline-data.js · 重疊航線 {n} 條",
     filterEmptyMsg: "目前條件沒有符合航線，可按「重設篩選」恢復預設。",
     achievementGalleryTab: "成就圖鑑", flightLogTab: "飛行紀錄",
-    submitting: "送出中...", submitSuccess: "已送出，謝謝回報！", submitFail: "送出失敗，請稍後再試",
     brandAria: "航線圖鑑 SkyDex",
-    feedbackReportShort: "回報",
     filterSummaryAria: "航線篩選摘要",
     destinationsUnit: "目的地",
     closeFilter: "關閉篩選",
     closeAirportInfo: "關閉航點資訊",
-    fbDescPlaceholder: "請詳細描述問題或建議，感謝你的回饋。",
-    fbContactPlaceholder: "聯絡方式（選填）",
     closeAddFlight: "關閉新增飛行紀錄",
     closeEditTrip: "關閉編輯行程",
     swapAria: "對調出發與抵達",
@@ -1571,7 +1515,6 @@ const STRINGS = {
     msgSaveFail: "儲存失敗，請稍後再試",
     msgRedirectGoogle: "正在跳轉至 Google...",
     msgLoginFail: "登入失敗，請稍後再試",
-    msgEnterContent: "請輸入內容", msgTooLong: "內容超過長度上限", msgCooldown: "請 30 秒後再送出",
     msgSameAirport: "出發與抵達機場不能相同", confirmDeleteRecord: "確定要刪除這筆飛行紀錄嗎？", confirmDeletePair: "確定要刪除這趟去回程紀錄（共 2 筆）嗎？", msgDeleteFail: "刪除失敗，請稍後再試",
     achProgCountries: "{c}/{t} 航點 · {cc}/{ct} 國家",
     achProgRegions: "{c}/{t} 航點 · {cc}/{ct} 地區",
@@ -1587,11 +1530,11 @@ const STRINGS = {
     completionN: "完成度 {r}%",
   },
   en: {
-    pageTitle: "SkyDex Route Atlas", brandTitle: "Route Atlas", achievementsBtn: "Achievements", feedbackBtn: "Feedback",
+    pageTitle: "SkyDex Route Atlas", brandTitle: "Route Atlas", achievementsBtn: "Achievements",
     filterBtn: "Filter", filterPanelTitle: "Route Filters", filterResetBtn: "Reset Filters",
-    selectedAirports: "Selected Airports", feedbackTitle: "Feedback",
-    feedbackBug: "Report a Bug", feedbackSuggestion: "Feature Suggestion", cancelBtn: "Cancel",
-    feedbackSubmit: "Submit", loginTitle: "Sign in to SkyDex",
+    selectedAirports: "Selected Airports",
+    cancelBtn: "Cancel",
+    loginTitle: "Sign in to SkyDex",
     loginDesc: "Sign in with Google to sync your achievements to the cloud.",
     loginGoogle: "Sign in with Google", loggedInAs: "Signed in:", closeBtn: "Close",
     logoutBtn: "Sign out", addFlightLog: "Add Flight Record", depIata: "Departure IATA",
@@ -1637,15 +1580,11 @@ const STRINGS = {
     pkDataNote: "Data: SkyDex airline-data.js · {n} overlap routes",
     filterEmptyMsg: "No routes match the current filters. Try \"Reset Filters\" to restore defaults.",
     achievementGalleryTab: "Achievements", flightLogTab: "Flight Log",
-    submitting: "Submitting...", submitSuccess: "Submitted, thanks!", submitFail: "Submission failed, please try again later",
     brandAria: "Route Atlas SkyDex",
-    feedbackReportShort: "Report",
     filterSummaryAria: "Route filter summary",
     destinationsUnit: " destinations",
     closeFilter: "Close filters",
     closeAirportInfo: "Close airport info",
-    fbDescPlaceholder: "Please describe the issue or suggestion in detail. Thank you!",
-    fbContactPlaceholder: "Contact (optional)",
     closeAddFlight: "Close add flight",
     closeEditTrip: "Close edit trip",
     swapAria: "Swap origin and destination",
@@ -1695,7 +1634,6 @@ const STRINGS = {
     msgSaveFail: "Save failed, please try again later",
     msgRedirectGoogle: "Redirecting to Google...",
     msgLoginFail: "Sign-in failed, please try again later",
-    msgEnterContent: "Please enter some content", msgTooLong: "Content is too long", msgCooldown: "Please wait 30 seconds before sending again",
     msgSameAirport: "Origin and destination cannot be the same", confirmDeleteRecord: "Delete this flight record?", confirmDeletePair: "Delete this round trip (2 records)?", msgDeleteFail: "Delete failed, please try again later",
     achProgCountries: "{c}/{t} airports · {cc}/{ct} countries",
     achProgRegions: "{c}/{t} airports · {cc}/{ct} regions",
@@ -2824,13 +2762,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
   initAddFlightSheetControls();
 
-  // Star rating listeners (moved here to guarantee DOM is ready and isolate from map init)
-  document.querySelectorAll('.fb-star').forEach(s => {
-    s.addEventListener('mouseenter', () => { fbHighlight(+s.dataset.val); document.getElementById('fb-star-hint').textContent = FB_STAR_LABELS[+s.dataset.val]; });
-    s.addEventListener('mouseleave', () => { fbHighlight(fbRating); document.getElementById('fb-star-hint').textContent = fbRating ? FB_STAR_LABELS[fbRating] : ''; });
-    s.addEventListener('click',      () => { fbRating = fbRating === +s.dataset.val ? 0 : +s.dataset.val; fbHighlight(fbRating); document.getElementById('fb-star-hint').textContent = fbRating ? FB_STAR_LABELS[fbRating] : ''; });
-  });
-
   map = L.map("map", {
     // 不設 maxBounds：地圖回到 Leaflet 原生的無限循環捲動（拖過邊界就接著顯示下一份世界），
     // 這樣才不會因為邊界寬度超過一份世界（之前設到 630 度）讓 Leaflet 內部平移限制的計算出錯、造成閃退。
@@ -3261,8 +3192,6 @@ function updateUI() {
   document.getElementById("stat-dest").textContent = activeDestCount;
 
   // Feedback button keeps the neutral header style; only its tooltip follows the active airline
-  const fbFab = document.getElementById('fb-fab');
-  if (fbFab) fbFab.title = `${t("feedbackReportShort")} · ${airlineCommercialName(activeAirline)}`;
   document.documentElement.style.setProperty('--filter-accent', meta.color || '#5b9bd5');
   updateFilterSummary();
 
@@ -5253,53 +5182,6 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 supabaseClient.auth.getSession().then(({ data }) => {
   updateAuthUI(data?.session?.user || null);
 });
-
-// Feedback widget handlers
-const FEEDBACK_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyyLemZKexsiJmzsBWDUzTuOXwKUzWZV3FLjozjWh58w47iEqD0T7Cl63pXFn-ipCokFQ/exec';
-function fbOpen(){ document.getElementById('fb-overlay').classList.add('show'); document.getElementById('fb-msg').textContent=''; }
-function fbClose(){ document.getElementById('fb-overlay').classList.remove('show'); }
-const FB_STAR_LABELS = LANG === 'en' ? ['','Very Poor','Poor','Average','Good','Excellent'] : ['','非常差','差','普通','好','非常好'];
-let fbRating = 0;
-function fbHighlight(val){ document.querySelectorAll('.fb-star').forEach(s => s.classList.toggle('active', +s.dataset.val <= val)); }
-// fb-star listeners moved inside DOMContentLoaded (see below) to ensure DOM is ready
-// and to prevent any exception here from blocking the map initialisation.
-const FB_DESC_MAX = 2000, FB_CONTACT_MAX = 100, FB_COOLDOWN_MS = 30000;
-const FB_SENT_KEY = 'skydex_fb_sent_at';
-let fbLastSentAt = 0, fbSending = false;
-function fbReadSentAt(){
-  try { return Math.max(fbLastSentAt, Number(sessionStorage.getItem(FB_SENT_KEY)) || 0); } catch (e) { return fbLastSentAt; }
-}
-function fbMarkSent(){
-  fbLastSentAt = Date.now();
-  try { sessionStorage.setItem(FB_SENT_KEY, String(fbLastSentAt)); } catch (e) { /* 儲存被封鎖時只靠記憶體 */ }
-}
-async function fbSubmit(){
-  if(fbSending) return;
-  const type=document.getElementById('fb-type').value;
-  const desc=document.getElementById('fb-desc').value.trim();
-  const contact=document.getElementById('fb-contact').value.trim();
-  const msgEl=document.getElementById('fb-msg');
-  if(!desc){ msgEl.textContent=t('msgEnterContent'); msgEl.style.color='var(--sd-danger)'; return; }
-  if(desc.length>FB_DESC_MAX || contact.length>FB_CONTACT_MAX){ msgEl.textContent=t('msgTooLong'); msgEl.style.color='var(--sd-danger)'; return; }
-  if(Date.now()-fbReadSentAt()<FB_COOLDOWN_MS){ msgEl.textContent=t('msgCooldown'); msgEl.style.color='var(--sd-danger)'; return; }
-  msgEl.textContent=t('submitting'); msgEl.style.color='var(--sd-text-2)';
-  const sendBtn=document.getElementById('fb-send');
-  fbSending=true; sendBtn.disabled=true;
-  try{
-    const res = await fetch(FEEDBACK_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({type,description:desc,contact,rating:fbRating||null,page:location.origin+location.pathname})});
-    if(!res.ok) throw new Error('status '+res.status);
-    fbMarkSent();
-    msgEl.textContent=t('submitSuccess'); msgEl.style.color='var(--sd-success)';
-    document.getElementById('fb-desc').value=''; document.getElementById('fb-contact').value='';
-    fbRating=0; fbHighlight(0); document.getElementById('fb-star-hint').textContent='';
-    setTimeout(fbClose,1200);
-  }catch(err){
-    msgEl.textContent=t('submitFail'); msgEl.style.color='var(--sd-danger)';
-  }finally{
-    fbSending=false; sendBtn.disabled=false;
-  }
-}
 
 // ── Swipe down to dismiss (gallery + add/edit flight sheets) ──────────────
 function attachSwipeDownToClose(panel, handle, close) {

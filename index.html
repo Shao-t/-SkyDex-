@@ -1072,6 +1072,27 @@
     @media (max-width: 480px) { #header-right { gap: 4px; } }
     @media (max-width: 360px) { #header-right > button { width: 40px; } }
 
+    /* PK 手機版：對戰列併入頂列；所有欄位間距 6px、高度 44px */
+    @media (max-width: 768px) {
+      body.pk-mode #header-right { gap: 6px; }
+      body.pk-mode #pk-chrome { top: calc(8px + env(safe-area-inset-top)); gap: 6px; align-items: stretch; }
+      #pk-chrome .pk-bar { width: 100%; height: 44px; padding: 0 3px; gap: 2px; justify-content: space-between; overflow: visible; }
+      /* 右側讓出四顆按鈕（4×44 + 4×6） */
+      #pk-chrome #pk-pair-bar { width: auto; margin-right: 200px; }
+      #pk-chrome .pk-airline-chip, #pk-chrome .pk-icon-btn, #pk-chrome .pk-chip { position: relative; min-height: 36px; height: 36px; }
+      #pk-chrome .pk-airline-chip::before, #pk-chrome .pk-icon-btn::before, #pk-chrome .pk-chip::before { content: ""; position: absolute; inset: -4px 0; }
+      #pk-chrome .pk-airline-chip { max-width: none; flex: 0 0 auto; overflow: visible; padding: 0 8px; gap: 5px; }
+      #pk-chrome .pk-icon-btn { min-width: 32px; padding: 0 6px; }
+      #pk-chrome .pk-chip { flex: 1 1 auto; padding: 0 4px; }
+    }
+    @media (max-width: 360px) { #pk-chrome #pk-pair-bar { margin-right: 184px; } }
+    @media (max-width: 375px) { #pk-chrome .pk-airline-chip { padding: 0 6px; } }
+    /* 太窄的螢幕放不下，對戰列退回按鈕下方 */
+    @media (max-width: 359px) {
+      body.pk-mode #pk-chrome { top: calc(58px + env(safe-area-inset-top)); }
+      #pk-chrome #pk-pair-bar { margin-right: 0; }
+    }
+
   </style>
 </head>
 <body>

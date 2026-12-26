@@ -940,6 +940,8 @@
       font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
     .pk-airline-chip .airline-chip-dot { width: 8px; height: 8px; }
+    .pk-airline-chip { min-width: 0; }
+    .pk-airline-chip span:last-child { overflow: hidden; text-overflow: ellipsis; }
     .pk-vs { color: var(--sd-text-3); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
     .pk-icon-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -1070,6 +1072,9 @@
       #pk-chrome .pk-airline-chip::before, #pk-chrome .pk-icon-btn::before, #pk-chrome .pk-chip::before { content: ""; position: absolute; inset: -4px 0; }
       #pk-chrome .pk-airline-chip { max-width: none; flex: 0 0 auto; overflow: visible; padding: 0 8px; gap: 5px; }
       #pk-chrome .pk-icon-btn { min-width: 32px; padding: 0 6px; }
+      #pk-chrome #pk-swap-btn::before { inset: -4px -10px -4px -2px; }
+      .pk-panel-close { position: relative; }
+      .pk-panel-close::before { content: ""; position: absolute; inset: -6px; }
       #pk-chrome .pk-chip { flex: 1 1 auto; padding: 0 4px; }
     }
     @media (max-width: 375px) { #pk-chrome .pk-airline-chip { padding: 0 6px; } }
@@ -5586,9 +5591,11 @@ function pkExclusiveBlock(side, list) {
     ${list.length > PK_EXCLUSIVE_CAP ? `<button type="button" class="pk-show-all" data-pk-toggle="${side}">${expanded ? t("pkShowLess") : t("pkShowAll")}</button>` : ""}
   </div>`;
 }
+// 950px 以下放不下兩家全名與交換鈕，對戰列只顯示代碼
+const pkCompactQuery = window.matchMedia("(max-width: 950px)");
 function renderPkChrome() {
   const colors = pkAirlineColors();
-  const chip = (id, color) => `<span class="airline-chip-dot" style="background:${color}"></span><span>${escHtml(pkIsMobile() ? id : `${airlineCommercialName(id)} · ${id}`)}</span>`;
+  const chip = (id, color) => `<span class="airline-chip-dot" style="background:${color}"></span><span>${escHtml(pkCompactQuery.matches ? id : `${airlineCommercialName(id)} · ${id}`)}</span>`;
   const aBtn = document.getElementById("pk-airline-a");
   const bBtn = document.getElementById("pk-airline-b");
   if (aBtn) aBtn.innerHTML = chip(pkState.a, colors.a);
@@ -5677,11 +5684,18 @@ function pkBindChrome() {
   const toggleDrawer = () => { if (pkIsMobile()) setPkDrawer(!pkState.drawerExpanded); };
   header?.addEventListener("click", e => { if (!e.target.closest("#pk-exit-btn, #pk-collapse-btn")) toggleDrawer(); });
   handle?.addEventListener("click", toggleDrawer);
+  pkCompactQuery.addEventListener("change", () => { if (pkState.active) renderPkChrome(); });
+  // 跨手機／桌面版時，抽屜狀態比照進入 PK 的預設
+  window.matchMedia("(max-width: 768px)").addEventListener("change", e => { if (pkState.active) setPkDrawer(!e.matches); });
 }
 function setPkDrawer(expanded) {
   pkState.drawerExpanded = !!expanded;
   document.getElementById("pk-panel")?.classList.toggle("expanded", pkState.drawerExpanded);
   document.body.classList.toggle("pk-drawer-expanded", pkState.drawerExpanded);
+}
+function pkResetPanelCollapse() {
+  document.getElementById("pk-panel")?.classList.remove("collapsed");
+  document.getElementById("pk-collapse-btn")?.setAttribute("aria-expanded", "true");
 }
 function openPkPicker(side) {
   pkState.pickSide = side;
@@ -5740,6 +5754,7 @@ function enterPkMode(a, b) {
   document.getElementById("pk-chrome")?.removeAttribute("hidden");
   document.getElementById("pk-panel")?.setAttribute("aria-hidden", "false");
   document.getElementById("pk-entry-btn")?.setAttribute("aria-pressed", "true");
+  pkResetPanelCollapse();
   setPkDrawer(!pkIsMobile());
   pkHideSingleAirlineLayers();
   pkSyncUrl();
@@ -5757,6 +5772,7 @@ function exitPkMode(options = {}) {
   document.getElementById("pk-chrome")?.setAttribute("hidden", "");
   document.getElementById("pk-panel")?.setAttribute("aria-hidden", "true");
   document.getElementById("pk-panel")?.classList.remove("expanded");
+  pkResetPanelCollapse();
   document.getElementById("pk-entry-btn")?.setAttribute("aria-pressed", "false");
   pkSyncUrl();
   if (options.restore !== false && map && !myFlightsVisible) {

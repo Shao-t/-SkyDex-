@@ -746,12 +746,14 @@
     .trip-details-body { padding: var(--sd-s3) var(--sd-s1) var(--sd-s1); }
     .trip-meta { margin-bottom: var(--sd-s1); color: var(--sd-text-3); font-size: 12px; font-weight: 500; }
     .ticket-leg-row { display: flex; align-items: baseline; gap: var(--sd-s1); padding: 2px 0; color: var(--sd-text-2); font-size: 14px; }
-    .ticket-leg-label { flex: 0 0 32px; color: var(--sd-text-3); }
+    .ticket-leg-label { flex: 0 0 44px; white-space: nowrap; color: var(--sd-text-3); }
     .ticket-leg-date { flex: 0 0 auto; color: var(--sd-text-2); font-variant-numeric: tabular-nums; }
     .ticket-leg-route { flex: 1; color: var(--sd-text); font-weight: 500; }
     .ticket-leg-km { color: var(--sd-text-2); font-size: 14px; }
-    .ticket-leg-airline { margin: 0 0 4px 40px; color: var(--sd-text-3); font-size: 12px; }
+    .ticket-leg-airline { margin: 0 0 4px 52px; color: var(--sd-text-3); font-size: 12px; }
     .trip-meta, .ticket-leg-airline, .ticket-note { overflow-wrap: anywhere; }
+    :lang(en) .ticket-leg-label { flex-basis: 64px; }
+    :lang(en) .ticket-leg-airline { margin-left: 72px; }
     .ticket-note { margin-top: var(--sd-s1); color: var(--sd-text-2); font-size: 14px; line-height: 1.4; }
     .trip-edit-btn {
       display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: var(--sd-s1); padding: 0;
@@ -4436,11 +4438,22 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
   const details = entry.querySelector('.trip-details');
   entry.querySelector('.ticket-checkbox').addEventListener('click', (e) => toggleCardSelection(e, cardKey));
   entry.querySelector('.trip-edit-btn').addEventListener('click', () => editFlightLog(first.id));
+  // 多城市：大標題的目的地取「飛離出發地」的航段中最長那一段的抵達地（回程不算）
+  let headLeg = first;
+  if (isMultiLeg && !isSimpleRoundTrip) {
+    const home = window.AIRPORT_MASTER?.[first.dep_iata]?.coords;
+    const isOutbound = l => {
+      const from = window.AIRPORT_MASTER?.[l.dep_iata]?.coords, to = window.AIRPORT_MASTER?.[l.arr_iata]?.coords;
+      if (l.arr_iata === first.dep_iata) return false;
+      return !home || !from || !to || haversine(home, to) > haversine(home, from);
+    };
+    headLeg = legs.filter(isOutbound).reduce((best, l) => (l.distance_km || 0) > (best.distance_km || 0) ? l : best, first);
+  }
   const card = createJourneyCard({
     origin: first.dep_iata,
-    destination: first.arr_iata,
+    destination: headLeg.arr_iata,
     originCity: cityOf(first.dep_iata),
-    destinationCity: cityOf(first.arr_iata),
+    destinationCity: cityOf(headLeg.arr_iata),
     date: dateText,
     variant: isUpcoming ? 'upcoming' : 'recent',
     onClick: (e) => {

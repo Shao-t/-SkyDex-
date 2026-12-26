@@ -927,13 +927,15 @@
     @media (hover: hover) { .pk-entry-btn:hover { filter: brightness(1.15); } }
     .pk-entry-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--sd-accent) 18%, var(--sd-surface)); }
     .pk-entry-icon { display: none; }
-    body.pk-mode #filter-bar { display: none; }
+    body.pk-mode #filter-bar,
+    body.pk-mode #header-left,
+    body.pk-mode #search-wrap { display: none; }
     body.pk-mode #airline-picker { pointer-events: auto; }
 
     #pk-chrome {
       display: none; position: absolute; z-index: 22;
-      left: 16px; right: 392px; transform: none;
-      top: calc(var(--search-top, 84px) + 52px); width: auto; max-width: none;
+      left: 16px; right: 490px; transform: none;
+      top: calc(16px + env(safe-area-inset-top)); width: auto; max-width: none;
       flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
     }
     body.pk-mode #pk-chrome { display: flex; }
@@ -942,8 +944,6 @@
       background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-md);
       pointer-events: auto; overflow-x: auto; scrollbar-width: none;
     }
-    #pk-region-bar { max-width: 100%; }
-    @media (min-width: 769px) { #pk-region-bar { flex-wrap: wrap; justify-content: center; } }
     .pk-bar::-webkit-scrollbar { display: none; }
     .pk-airline-chip {
       display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
@@ -983,6 +983,10 @@
     }
     body.pk-mode #pk-panel { display: flex; }
     .pk-panel-handle { display: none; }
+    .pk-panel-header > div:first-child { flex: 1; }
+    .pk-panel-collapse svg { transition: transform var(--sd-fast) ease; }
+    #pk-panel.collapsed #pk-panel-body { display: none; }
+    #pk-panel.collapsed .pk-panel-collapse svg { transform: rotate(180deg); }
     .pk-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 16px 16px 8px; }
     .pk-panel-title { font-size: 17px; font-weight: 700; }
     .pk-panel-scope { margin-top: 4px; color: var(--sd-text-3); font-size: 12px; line-height: 1.35; }
@@ -1046,11 +1050,10 @@
       .pk-entry-icon { display: block; }
     }
     @media (max-width: 768px) {
-      #pk-chrome { left: 10px; right: 10px; top: calc(var(--search-top, 120px) + 48px); width: auto; }
+      #pk-chrome { left: 10px; right: 10px; top: calc(60px + env(safe-area-inset-top)); width: auto; }
       #pk-pair-bar { width: 100%; }
       .pk-airline-chip { max-width: 38%; overflow: hidden; }
       .pk-airline-chip span:last-child { overflow: hidden; text-overflow: ellipsis; }
-      #pk-share-btn { padding: 0 8px; }
       #pk-legend { left: 10px; bottom: calc(108px + env(safe-area-inset-bottom)); min-width: 148px; padding: 10px; }
       #pk-panel {
         top: auto; right: 0; left: 0; bottom: 0; width: 100%; z-index: 27;
@@ -1059,6 +1062,8 @@
         transition: transform var(--sd-base) var(--sd-ease);
       }
       #pk-panel.expanded { transform: translateY(0); }
+      .pk-panel-collapse { display: none; }
+      #pk-panel.collapsed #pk-panel-body { display: block; }
       .pk-panel-handle { display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--sd-text-3); opacity: .6; }
       .pk-panel-header { padding-top: 8px; cursor: pointer; }
       body.pk-mode #zoom-ctrl { bottom: calc(108px + env(safe-area-inset-bottom)); }
@@ -1186,9 +1191,7 @@
       <span class="pk-vs">VS</span>
       <button type="button" class="pk-airline-chip" id="pk-airline-b"></button>
       <button type="button" class="pk-icon-btn" id="pk-swap-btn" data-i18n-aria="pkSwap" aria-label="交換航空公司">⇄</button>
-      <button type="button" class="pk-icon-btn" id="pk-share-btn" data-i18n="pkShare">複製分享連結</button>
     </div>
-    <div class="pk-bar" id="pk-region-bar"></div>
     <div class="pk-bar" id="pk-view-bar"></div>
   </div>
   <div id="pk-legend" aria-live="polite"></div>
@@ -1199,6 +1202,9 @@
         <div class="pk-panel-title" data-i18n="pkTitle">航網 PK</div>
         <div class="pk-panel-scope" id="pk-panel-scope"></div>
       </div>
+      <button class="pk-panel-close pk-panel-collapse" type="button" id="pk-collapse-btn" data-i18n-aria="pkCollapse" aria-label="收合面板" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 9l4-4 4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button class="pk-panel-close" type="button" id="pk-exit-btn" data-i18n-aria="pkExit" aria-label="結束 PK">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
       </button>
@@ -1476,8 +1482,8 @@ const STRINGS = {
     pleaseSelectDate: "請選擇日期", pleaseSelectReturnDate: "請選擇回程日期", airportNotFound: "機場代碼查無資料",
     searchPlaceholder: "搜尋所有航空公司航點或 IATA",
     pkBtn: "航網 PK", pkTitle: "航網 PK", pkScope: "營運中＋季節＋即將開航",
-    pkShare: "複製分享連結", pkShareCopied: "已複製連結", pkSwap: "交換航空公司", pkExit: "結束 PK",
-    pkAllRegions: "全航網", pkViewAll: "全部", pkViewOverlap: "只看重疊", pkViewAOnly: "{id} 獨家", pkViewBOnly: "{id} 獨家",
+    pkSwap: "交換航空公司", pkExit: "結束 PK", pkCollapse: "收合／展開面板",
+    pkViewAll: "全部", pkViewOverlap: "只看重疊", pkViewAOnly: "{id} 獨家", pkViewBOnly: "{id} 獨家",
     pkDestinations: "航點總數", pkRoutes: "營運航線數", pkFarthest: "最遠航線",
     pkOverlapAirports: "共同航點", pkOccA: "佔 {id} 航網", pkOccUnion: "佔兩家聯集",
     pkExclusiveAirports: "{id} 獨家航點", pkShowAll: "展開全部", pkShowLess: "收合",
@@ -1600,8 +1606,8 @@ const STRINGS = {
     pleaseSelectDate: "Please select a date", pleaseSelectReturnDate: "Please select a return date", airportNotFound: "Airport code not found",
     searchPlaceholder: "Search airlines, airports, or IATA codes",
     pkBtn: "Network PK", pkTitle: "Network PK", pkScope: "Operating + Seasonal + Upcoming",
-    pkShare: "Copy share link", pkShareCopied: "Link copied", pkSwap: "Swap airlines", pkExit: "Exit PK",
-    pkAllRegions: "All regions", pkViewAll: "All", pkViewOverlap: "Overlap", pkViewAOnly: "{id} only", pkViewBOnly: "{id} only",
+    pkSwap: "Swap airlines", pkExit: "Exit PK", pkCollapse: "Collapse / expand panel",
+    pkViewAll: "All", pkViewOverlap: "Overlap", pkViewAOnly: "{id} only", pkViewBOnly: "{id} only",
     pkDestinations: "Destinations", pkRoutes: "Routes", pkFarthest: "Longest route",
     pkOverlapAirports: "Shared airports", pkOccA: "Share of {id}", pkOccUnion: "Share of union",
     pkExclusiveAirports: "{id} exclusive", pkShowAll: "Show all", pkShowLess: "Show less",
@@ -5314,11 +5320,12 @@ attachSwipeDownToClose(document.querySelector("#edit-trip-sheet .flight-log-shee
 const PK_STATUSES = new Set(["ACTIVE", "SEASONAL", "SCHEDULED"]);
 const PK_OVERLAP_COLOR = "#F6C84A";
 const PK_EXCLUSIVE_CAP = 12;
+// 品牌色在深色底圖上太暗時，PK 模式改用較亮的顏色
+const PK_COLOR_OVERRIDES = { AF: "#4D8DFF" };
 const pkState = {
   active: false,
   a: "BR",
   b: "JX",
-  region: "ALL",
   view: "all",
   showAllA: false,
   showAllB: false,
@@ -5350,8 +5357,8 @@ function pkEnsureContrast(colorA, colorB) {
   return `#${rgb.map(v => v.toString(16).padStart(2, "0")).join("")}`;
 }
 function pkAirlineColors() {
-  const colorA = AIRLINE_META_INFO[pkState.a]?.color || "#00a86b";
-  const rawB = AIRLINE_META_INFO[pkState.b]?.color || "#9c6c4c";
+  const colorA = PK_COLOR_OVERRIDES[pkState.a] || AIRLINE_META_INFO[pkState.a]?.color || "#00a86b";
+  const rawB = PK_COLOR_OVERRIDES[pkState.b] || AIRLINE_META_INFO[pkState.b]?.color || "#9c6c4c";
   return { a: colorA, b: pkEnsureContrast(colorA, rawB), overlap: PK_OVERLAP_COLOR };
 }
 function pkOriginList(origin) {
@@ -5361,8 +5368,8 @@ function pkOriginList(origin) {
 function pkInScope(d) {
   return PK_STATUSES.has(routeStatusKey(d));
 }
-function pkAirlineRoutes(id, region) {
-  return (AIRLINES[id] || []).filter(d => pkInScope(d) && (region === "ALL" || d.region === region));
+function pkAirlineRoutes(id) {
+  return (AIRLINES[id] || []).filter(d => pkInScope(d));
 }
 function pkAirportSet(routes) {
   const set = new Set();
@@ -5397,8 +5404,8 @@ function pkAirportCoord(iata) {
   return raw ? mapCoord(raw, iata) : null;
 }
 function pkBuildModel() {
-  const routesA = pkAirlineRoutes(pkState.a, pkState.region);
-  const routesB = pkAirlineRoutes(pkState.b, pkState.region);
+  const routesA = pkAirlineRoutes(pkState.a);
+  const routesB = pkAirlineRoutes(pkState.b);
   const airportsA = pkAirportSet(routesA);
   const airportsB = pkAirportSet(routesB);
   const overlapAirports = [...airportsA].filter(x => airportsB.has(x)).sort();
@@ -5445,9 +5452,8 @@ function pkReadUrl() {
   const params = new URLSearchParams(location.search);
   const compare = (params.get("compare") || "").toUpperCase();
   const parts = compare.split(",").map(s => s.trim()).filter(Boolean);
-  const region = (params.get("region") || "ALL").toUpperCase();
   if (parts.length === 2 && parts[0] !== parts[1] && AIRLINES[parts[0]] && AIRLINES[parts[1]]) {
-    return { a: parts[0], b: parts[1], region: region === "ALL" || REGION_LABELS?.[region] || REGION_LABEL_FALLBACK[region] ? region : "ALL" };
+    return { a: parts[0], b: parts[1] };
   }
   return null;
 }
@@ -5455,8 +5461,7 @@ function pkSyncUrl() {
   const url = new URL(location.href);
   if (pkState.active) {
     url.searchParams.set("compare", `${pkState.a},${pkState.b}`);
-    if (pkState.region && pkState.region !== "ALL") url.searchParams.set("region", pkState.region);
-    else url.searchParams.delete("region");
+    url.searchParams.delete("region");
     url.searchParams.delete("airline");
   } else {
     url.searchParams.delete("compare");
@@ -5526,7 +5531,7 @@ function pkDrawArc(item, colors, dense, drawnOverlapOd) {
       renderer: pkEnsureRenderer(),
       color,
       weight: dense ? (index === 0 ? 0.95 : 0.85) : (index === 0 ? 1.2 : 1.05),
-      opacity: dense ? (kind === "overlap" ? 0.5 : 0.26) : (kind === "overlap" ? 0.8 : 0.45),
+      opacity: dense ? (kind === "overlap" ? 0.5 : (PK_COLOR_OVERRIDES[item.id] ? 0.5 : 0.26)) : (kind === "overlap" ? 0.8 : 0.45),
       dashArray: isScheduled ? "7 7" : null,
       interactive: false,
       lineCap: "round",
@@ -5664,12 +5669,6 @@ function pkFocusAirport(iata) {
   map.flyTo(coord, Math.max(map.getZoom(), 5), { duration: 0.8 });
   renderPkLabels();
 }
-function pkRegionKeys(model) {
-  const keys = new Set();
-  [...model.routesA, ...model.routesB].forEach(d => { if (d.region) keys.add(d.region); });
-  const preferred = Object.keys(typeof REGION_LABELS !== "undefined" ? REGION_LABELS : {});
-  return preferred.filter(k => keys.has(k)).concat([...keys].filter(k => !preferred.includes(k)));
-}
 function pkChipAirport(iata) {
   return `<button type="button" class="pk-air-chip" data-pk-iata="${escHtml(iata)}"><b>${escHtml(iata)}</b><span>${escHtml(cityName(iata, AIRPORT_MASTER[iata]?.city) || "")}</span></button>`;
 }
@@ -5692,14 +5691,6 @@ function renderPkChrome() {
   if (aBtn) aBtn.innerHTML = chip(pkState.a, colors.a);
   if (bBtn) bBtn.innerHTML = chip(pkState.b, colors.b);
   const model = pkModel || pkBuildModel();
-  const regionBar = document.getElementById("pk-region-bar");
-  if (regionBar) {
-    const keys = ["ALL", ...pkRegionKeys(pkBuildModelFullRegions())];
-    regionBar.innerHTML = keys.map(key => {
-      const label = key === "ALL" ? t("pkAllRegions") : filterRegionLabel(key);
-      return `<button type="button" class="pk-chip${pkState.region === key ? " active" : ""}" data-pk-region="${escHtml(key)}">${escHtml(label)}</button>`;
-    }).join("");
-  }
   const viewBar = document.getElementById("pk-view-bar");
   if (viewBar) {
     const views = [
@@ -5714,18 +5705,10 @@ function renderPkChrome() {
   }
   const scope = document.getElementById("pk-panel-scope");
   if (scope) {
-    const regionLabel = pkState.region === "ALL" ? t("pkAllRegions") : filterRegionLabel(pkState.region);
-    scope.textContent = `${regionLabel} · ${t("pkScope")}`;
+    scope.textContent = t("pkScope");
   }
   renderPkLegend(model, colors);
   renderPkPanel(model, colors);
-}
-function pkBuildModelFullRegions() {
-  const region = pkState.region;
-  pkState.region = "ALL";
-  const model = pkBuildModel();
-  pkState.region = region;
-  return model;
 }
 function renderPkLegend(model, colors) {
   const el = document.getElementById("pk-legend");
@@ -5771,16 +5754,10 @@ function pkBindChrome() {
   document.getElementById("pk-airline-a")?.addEventListener("click", () => openPkPicker("a"));
   document.getElementById("pk-airline-b")?.addEventListener("click", () => openPkPicker("b"));
   document.getElementById("pk-swap-btn")?.addEventListener("click", swapPkAirlines);
-  document.getElementById("pk-share-btn")?.addEventListener("click", copyPkShareLink);
   document.getElementById("pk-exit-btn")?.addEventListener("click", () => exitPkMode());
-  document.getElementById("pk-region-bar")?.addEventListener("click", e => {
-    const btn = e.target.closest("[data-pk-region]");
-    if (!btn) return;
-    pkState.region = btn.dataset.pkRegion;
-    pkState.showAllA = pkState.showAllB = false;
-    pkSyncUrl();
-    renderPkMap();
-    renderPkChrome();
+  document.getElementById("pk-collapse-btn")?.addEventListener("click", e => {
+    const collapsed = document.getElementById("pk-panel").classList.toggle("collapsed");
+    e.currentTarget.setAttribute("aria-expanded", String(!collapsed));
   });
   document.getElementById("pk-view-bar")?.addEventListener("click", e => {
     const btn = e.target.closest("[data-pk-view]");
@@ -5795,7 +5772,7 @@ function pkBindChrome() {
   const header = document.getElementById("pk-panel-header");
   const handle = document.getElementById("pk-panel-handle");
   const toggleDrawer = () => { if (pkIsMobile()) setPkDrawer(!pkState.drawerExpanded); };
-  header?.addEventListener("click", e => { if (!e.target.closest("#pk-exit-btn")) toggleDrawer(); });
+  header?.addEventListener("click", e => { if (!e.target.closest("#pk-exit-btn, #pk-collapse-btn")) toggleDrawer(); });
   handle?.addEventListener("click", toggleDrawer);
 }
 function setPkDrawer(expanded) {
@@ -5843,19 +5820,7 @@ function swapPkAirlines() {
   renderPkMap({ fit: false });
   renderPkChrome();
 }
-async function copyPkShareLink() {
-  pkSyncUrl();
-  try {
-    await navigator.clipboard.writeText(location.href);
-    const btn = document.getElementById("pk-share-btn");
-    if (btn) {
-      const prev = btn.textContent;
-      btn.textContent = t("pkShareCopied");
-      window.setTimeout(() => { btn.textContent = t("pkShare"); }, 1400);
-    }
-  } catch (e) { /* clipboard 被封鎖時略過 */ }
-}
-function enterPkMode(a, b, options = {}) {
+function enterPkMode(a, b) {
   if (!AIRLINES[a] || !AIRLINES[b] || a === b) return;
   closeRoutePopup();
   hideInfoCard();
@@ -5865,7 +5830,6 @@ function enterPkMode(a, b, options = {}) {
   pkState.active = true;
   pkState.a = a;
   pkState.b = b;
-  pkState.region = options.region || "ALL";
   pkState.view = "all";
   pkState.showAllA = pkState.showAllB = false;
   pkState.highlight = null;
@@ -5908,7 +5872,7 @@ function togglePkMode() {
 function bootPkFromUrl() {
   const parsed = pkReadUrl();
   if (!parsed) return false;
-  enterPkMode(parsed.a, parsed.b, { region: parsed.region });
+  enterPkMode(parsed.a, parsed.b);
   return true;
 }
 function initPkMode() {

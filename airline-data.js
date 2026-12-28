@@ -2202,6 +2202,13 @@ try {
     { iata:"NGO", city:"名古屋", airportName:"Chubu Centrair International Airport", country:"Japan", coords:[34.8584,136.8054], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
     { iata:"KIX", city:"大阪關西", airportName:"Kansai International Airport", country:"Japan", coords:[34.4347,135.244], region:"JAPAN", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT284"], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
     { iata:"DAD", city:"峴港", airportName:"Da Nang International Airport", country:"Vietnam", coords:[16.0439,108.1994], region:"SOUTHEAST_ASIA", frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT585"], origin:"KHH", airline:"IT", alliance:"Independent", status:"ACTIVE" },
+    { iata:"NRT", city:"東京成田", airportName:"Narita International Airport", country:"Japan", coords:[35.772,140.3929], region:"JAPAN", frequency:2, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["IT790","IT791"], origin:"RMQ", airline:"IT", alliance:"Independent", status:"SCHEDULED", effectiveDate:"2027-03-28" },
+    { iata:"GOA", city:"熱那亞", airportName:"Genoa Cristoforo Colombo Airport", country:"Italy", coords:[44.4133,8.8378], region:"EUROPE", frequency:3, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"CDG", airline:"AF", alliance:"SkyTeam", status:"SEASONAL", effectiveDate:"2027-07-03", nonstop:true, stops:[] },
+    { iata:"SZG", city:"薩爾斯堡", airportName:"Salzburg Airport", country:"Austria", coords:[47.7933,13.0043], region:"EUROPE", frequency:2, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"CDG", airline:"AF", alliance:"SkyTeam", status:"SEASONAL", effectiveDate:"2027-07-02", nonstop:true, stops:[] },
+    { iata:"SVG", city:"斯塔萬格", airportName:"Stavanger Airport, Sola", country:"Norway", coords:[58.8767,5.6378], region:"EUROPE", frequency:4, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin:"CDG", airline:"AF", alliance:"SkyTeam", status:"SEASONAL", effectiveDate:"2027-06-19", nonstop:true, stops:[] },
+    { iata:"MLA", city:"馬爾他", airportName:"Malta International Airport", country:"Malta", coords:[35.8459,14.4915], region:"EUROPE", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["EY095","EY096"], origin:"AUH", airline:"EY", alliance:"Independent", status:"SEASONAL", effectiveDate:"2027-06-18", nonstop:true, stops:[] },
+    { iata:"SNN", city:"香農", airportName:"Shannon Airport", country:"Ireland", coords:[52.7019,-8.9248], region:"EUROPE", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["AA1927","AA2027"], origin:"PHL", airline:"AA", alliance:"oneworld", status:"SEASONAL", effectiveDate:"2027-09-09" },
+    { iata:"KKJ", city:"北九州", airportName:"Kitakyushu Airport", country:"Japan", coords:[33.8459,131.035], region:"JAPAN", frequency:7, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:["KE2157","KE2158"], origin:"ICN", airline:"KE", alliance:"SkyTeam", status:"SCHEDULED", effectiveDate:"2027-02-01" },
   ];
   additions.forEach(route => {
     const list = window.AIRLINE_DATA[route.airline];
@@ -2233,6 +2240,7 @@ try {
     ["TG","BKK","MUC",{ frequency:null },{ frequency:10 }],
     ["TG","BKK","ZRH",{ frequency:null },{ frequency:11 }],
     ["TG","BKK","CDG",{ frequency:null },{ frequency:14 }],
+    ["KE","ICN","BCN",{ status:"SUSPENDED" },{ status:"ACTIVE" }],
   ];
   patches.forEach(([airline, origin, iata, expected, changes]) => {
     const matches = window.AIRLINE_DATA[airline].filter(r => r.origin === origin && r.iata === iata);

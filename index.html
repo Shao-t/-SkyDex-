@@ -1082,6 +1082,156 @@
     @media (max-width: 375px) { #pk-chrome .pk-airline-chip { padding: 0 6px; } }
     @media (max-width: 359px) { #header-right > button { width: 40px; } #pk-chrome #pk-pair-bar { margin-right: 138px; } }
 
+    /* ── ZED backup map ────────────────────────────────────────── */
+    .zed-entry-icon { display: none; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+    body.zed-mode #header-left,
+    body.zed-mode #search-wrap,
+    body.zed-mode #filter-bar,
+    body.zed-mode #info-card { display: none; }
+    #zed-chrome {
+      display: none; position: absolute; z-index: 22;
+      left: 16px; top: calc(16px + env(safe-area-inset-top));
+      width: min(560px, calc(100% - 420px));
+      flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    #zed-chrome > * { pointer-events: auto; }
+    body.zed-mode #zed-chrome:not([hidden]) { display: flex; }
+    #zed-chrome[hidden], #zed-panel[hidden] { display: none !important; }
+    .zed-titlebar, .zed-search {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-md);
+    }
+    .zed-titlebar { justify-content: space-between; min-height: 44px; padding: 4px 6px 4px 14px; }
+    .zed-title { font-size: 16px; font-weight: 700; }
+    .zed-exit, .zed-swap {
+      width: 36px; height: 36px; border: 0; border-radius: 10px; display: grid; place-items: center;
+      background: var(--sd-surface-2); color: var(--sd-text); cursor: pointer;
+    }
+    .zed-search { position: relative; padding: 4px; }
+    .zed-field { flex: 1; min-width: 0; }
+    .zed-field input {
+      width: 100%; height: 40px; border: 0; border-radius: 10px; padding: 0 12px;
+      background: var(--sd-surface-2); color: var(--sd-text); font-size: 14px; font-weight: 600;
+    }
+    .zed-field input::placeholder { color: var(--sd-text-3); font-weight: 500; }
+    .zed-suggest {
+      position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 6;
+      max-height: min(280px, 42vh); overflow: auto;
+      background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-md);
+      box-shadow: var(--sd-float-shadow);
+    }
+    .zed-suggest[hidden] { display: none !important; }
+    .zed-suggest-item {
+      display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 40px; padding: 8px 12px;
+      border: 0; background: transparent; color: var(--sd-text); text-align: left; cursor: pointer; font-size: 14px;
+    }
+    .zed-suggest-item.active, .zed-suggest-item:hover { background: var(--sd-surface-2); }
+    .zed-suggest-item .code { font-weight: 700; }
+    .zed-suggest-item .meta { margin-left: auto; color: var(--sd-text-2); font-size: 12px; }
+    .zed-suggest-empty { padding: 12px; color: var(--sd-text-2); font-size: 13px; }
+    .zed-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .zed-pill, .zed-alliance-pill {
+      min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--sd-divider);
+      background: var(--sd-surface); color: var(--sd-text-2); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .zed-pill.on, .zed-pill[aria-pressed="true"] { color: var(--sd-accent-ink); background: var(--sd-accent); border-color: var(--sd-accent); }
+    #zed-profile-btn { color: var(--sd-text); }
+    .zed-alliance-pill.on { color: var(--sd-text); border-color: var(--sd-accent); background: var(--sd-surface-2); }
+    #zed-panel {
+      display: none; position: absolute; top: calc(72px + env(safe-area-inset-top)); right: 16px; z-index: 26;
+      width: min(380px, calc(100vw - 32px));
+      max-height: calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow: hidden; flex-direction: column;
+      background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-lg); box-shadow: var(--sd-float-shadow);
+    }
+    body.zed-mode #zed-panel:not([hidden]) { display: flex; }
+    .zed-panel-handle { display: none; }
+    .zed-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 16px 16px 8px; }
+    .zed-panel-title { font-size: 17px; font-weight: 700; }
+    .zed-panel-scope { margin-top: 4px; color: var(--sd-text-3); font-size: 12px; line-height: 1.35; }
+    #zed-panel-body { overflow: auto; padding: 0 12px 8px; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+    #zed-panel.collapsed #zed-panel-body, #zed-panel.collapsed .zed-disclaimer { display: none; }
+    #zed-panel.collapsed .zed-collapse svg { transform: rotate(180deg); }
+    .zed-collapse svg { transition: transform var(--sd-fast) ease; }
+    .zed-disclaimer { margin: 0; padding: 8px 16px 14px; color: var(--sd-text-3); font-size: 11px; line-height: 1.4; }
+    .zed-empty { margin: 8px 4px 12px; color: var(--sd-text-2); font-size: 14px; line-height: 1.45; }
+    .zed-card {
+      display: block; width: 100%; margin-bottom: 8px; padding: 12px; text-align: left; cursor: pointer;
+      border-radius: 14px; border: 1px solid var(--sd-divider); background: var(--sd-surface-2); color: var(--sd-text);
+    }
+    .zed-card.active { border-color: var(--sd-accent); }
+    .zed-card-top { display: flex; align-items: center; gap: 8px; }
+    .zed-kind { color: var(--sd-accent); font-size: 12px; font-weight: 700; }
+    .zed-loads { margin-left: auto; color: var(--sd-accent); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .zed-carriers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .zed-carrier { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+    .zed-carrier b { color: var(--sd-text-2); font-weight: 700; letter-spacing: .03em; }
+    .zed-carrier-join { color: var(--sd-text-3); }
+    .zed-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; display: inline-block; box-shadow: 0 0 0 1px rgba(255,255,255,.28); }
+    .zed-route { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 14px; font-weight: 700; }
+    .zed-zone { color: var(--sd-accent); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .zed-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; color: var(--sd-text-2); font-size: 12px; }
+    .zed-tag { padding: 1px 6px; border-radius: 999px; background: var(--sd-surface); }
+    .zed-tag.cross { color: var(--sd-accent); }
+    #gallery-tab-zed { overflow: hidden; }
+    .zed-profile-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .zed-alliance-row {
+      position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 4px 20px 12px; background: var(--sd-bg);
+    }
+    .zed-airline-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 20px 12px; }
+    .zed-airline-card {
+      display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px;
+      border-radius: 14px; border: 1px solid var(--sd-divider); background: var(--sd-surface);
+      color: var(--sd-text); text-align: left; cursor: pointer;
+    }
+    .zed-airline-card.on { border-color: color-mix(in srgb, var(--sd-accent) 65%, var(--sd-divider)); background: var(--sd-surface-2); }
+    .zed-airline-copy { display: flex; flex-direction: column; min-width: 0; }
+    .zed-airline-name { font-size: 14px; font-weight: 600; line-height: 1.25; }
+    .zed-airline-code { color: var(--sd-text-2); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+    .zed-tick { margin-left: auto; color: var(--sd-accent); flex: 0 0 auto; }
+    .zed-airline-card:not(.on) .zed-tick { opacity: .22; }
+    .zed-profile-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--sd-divider); background: var(--sd-bg);
+    }
+    #zed-profile-count { color: var(--sd-text-2); font-size: 13px; font-weight: 600; }
+    #zed-apply-btn {
+      flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px;
+      background: var(--sd-accent); color: var(--sd-accent-ink); font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .zed-airline-card:focus-visible, .zed-card:focus-visible, .zed-alliance-pill:focus-visible, .zed-pill:focus-visible, #zed-apply-btn:focus-visible {
+      outline: 2px solid var(--sd-accent); outline-offset: 2px;
+    }
+    @media (max-width: 520px) {
+      .gallery-tab-btn { font-size: 12px; padding: 0 4px; }
+      .gallery-tab-btn span { white-space: nowrap; }
+    }
+    @media (max-width: 860px), (pointer: coarse) {
+      .zed-entry-btn { width: 44px; height: 44px; min-height: 44px; padding: 0; }
+      .zed-entry-label { display: none; }
+      .zed-entry-icon { display: block; }
+    }
+    @media (max-width: 768px) {
+      #zed-chrome { left: 10px; right: 10px; width: auto; top: calc(60px + env(safe-area-inset-top)); }
+      .zed-field input { font-size: 16px; }
+      #zed-panel {
+        top: auto; right: 0; left: 0; bottom: 0; width: 100%; z-index: 27;
+        max-height: calc(100dvh - 228px - env(safe-area-inset-top)); border-radius: var(--sd-r-lg) var(--sd-r-lg) 0 0;
+        transform: translateY(calc(100% - 86px - env(safe-area-inset-bottom)));
+        transition: transform var(--sd-base) var(--sd-ease);
+      }
+      #zed-panel.expanded { transform: translateY(0); }
+      .zed-collapse { display: none; }
+      #zed-panel.collapsed #zed-panel-body { display: block; }
+      #zed-panel.collapsed .zed-disclaimer { display: block; }
+      .zed-panel-handle { display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--sd-text-3); opacity: .6; }
+      .zed-panel-header { padding-top: 8px; cursor: pointer; }
+      body.zed-mode #zoom-ctrl { bottom: calc(108px + env(safe-area-inset-bottom)); }
+      body.zed-mode.zed-drawer-expanded #zoom-ctrl { opacity: 0; pointer-events: none; }
+    }
+
   </style>
 </head>
 <body>
@@ -1109,6 +1259,10 @@
       </div>
     </div>
     <div id="header-right">
+      <button class="pk-entry-btn zed-entry-btn" id="zed-entry-btn" type="button" aria-pressed="false" data-i18n-aria="zedBtn" aria-label="ZED 備援">
+        <span class="zed-entry-icon" aria-hidden="true">ZED</span>
+        <span class="zed-entry-label" data-i18n="zedBtn">ZED 備援</span>
+      </button>
       <button class="pk-entry-btn" id="pk-entry-btn" type="button" aria-pressed="false" data-i18n-aria="pkBtn" aria-label="航網 PK">
         <svg class="pk-entry-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5M6.5 4.5L3 8l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="pk-entry-label" data-i18n="pkBtn">航網 PK</span>
@@ -1218,6 +1372,44 @@
       <div class="pk-picker-grid" id="pk-picker-grid"></div>
     </div>
   </div>
+
+  <div id="zed-chrome" hidden>
+    <div class="zed-titlebar">
+      <div class="zed-title" data-i18n="zedTitle">ZED 備援地圖</div>
+      <button class="zed-exit" id="zed-exit-btn" type="button" data-i18n-aria="zedExit" aria-label="關閉備援地圖">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="zed-search" id="zed-search">
+      <label class="zed-field">
+        <input id="zed-from" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-controls="zed-suggest" aria-expanded="false" data-i18n-placeholder="zedFromPh" data-i18n-aria="zedFrom" placeholder="TPE / TSA" aria-label="出發" />
+      </label>
+      <button class="zed-swap" id="zed-swap-btn" type="button" data-i18n-aria="zedSwap" aria-label="對調出發與抵達">⇄</button>
+      <label class="zed-field">
+        <input id="zed-to" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-controls="zed-suggest" aria-expanded="false" data-i18n-placeholder="zedToPh" data-i18n-aria="zedTo" placeholder="TYO (HND/NRT)" aria-label="抵達" />
+      </label>
+      <div id="zed-suggest" class="zed-suggest" hidden></div>
+    </div>
+    <div class="zed-pills">
+      <button class="zed-pill on" id="zed-nearby-btn" type="button" aria-pressed="true" data-i18n="zedNearby">含鄰近機場</button>
+      <button class="zed-pill on" id="zed-onestop-btn" type="button" aria-pressed="true" data-i18n="zedOneStop">允許 1 轉</button>
+      <button class="zed-pill" id="zed-profile-btn" type="button">我的 ZED（0 家）</button>
+    </div>
+  </div>
+  <aside id="zed-panel" hidden aria-hidden="true" aria-label="ZED 備援地圖">
+    <div class="zed-panel-handle" id="zed-panel-handle" aria-hidden="true"></div>
+    <div class="zed-panel-header" id="zed-panel-header">
+      <div>
+        <div class="zed-panel-title" data-i18n="zedTitle">ZED 備援地圖</div>
+        <div class="zed-panel-scope" id="zed-panel-scope"></div>
+      </div>
+      <button class="pk-panel-close zed-collapse" type="button" id="zed-collapse-btn" data-i18n-aria="zedCollapse" aria-label="收合面板" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 9l4-4 4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div id="zed-panel-body"></div>
+    <p class="zed-disclaimer" data-i18n="zedDisclaimer">航線來自已公布的航網資料，當天班表與機位請再以 StaffTraveler / myIDTravel 確認。</p>
+  </aside>
 
   <!-- Zoom -->
   <div id="zoom-ctrl">
@@ -1351,6 +1543,9 @@
         <button class="gallery-tab-btn" id="gallery-tab-btn-flight" role="tab" onclick="switchGalleryTab('flight')">
           <span data-i18n="flightLogTab">飛行紀錄</span>
         </button>
+        <button class="gallery-tab-btn" id="gallery-tab-btn-zed" role="tab" onclick="switchGalleryTab('zed')">
+          <span data-i18n="zedTab">ZED 航司</span>
+        </button>
       </div>
       <div class="gallery-tab-panel active" id="gallery-tab-achievement">
         <div id="achievement-gallery-grid"></div>
@@ -1388,6 +1583,22 @@
           <button type="button" class="merge-cancel" onclick="toggleFlightLogSelectMode()" data-i18n="cancelBtn">取消</button>
         </div>
         <button class="flight-log-fab" id="flight-log-fab" onclick="openAddFlightSheet()" data-i18n-aria="addFlightAria" aria-label="新增飛行紀錄">+</button>
+      </div>
+      <div class="gallery-tab-panel" id="gallery-tab-zed" role="tabpanel" aria-labelledby="gallery-tab-btn-zed">
+        <div class="zed-profile-scroll">
+          <div class="zed-alliance-row" id="zed-alliance-row">
+            <button type="button" class="zed-alliance-pill" data-zed-alliance="SkyTeam">SkyTeam</button>
+            <button type="button" class="zed-alliance-pill" data-zed-alliance="Star Alliance">Star Alliance</button>
+            <button type="button" class="zed-alliance-pill" data-zed-alliance="oneworld">oneworld</button>
+            <button type="button" class="zed-alliance-pill" data-zed-alliance="all" data-i18n="zedAllianceAll">全選</button>
+            <button type="button" class="zed-alliance-pill" data-zed-alliance="clear" data-i18n="zedAllianceClear">清空</button>
+          </div>
+          <div class="zed-airline-grid" id="zed-airline-grid"></div>
+        </div>
+        <div class="zed-profile-bar">
+          <span id="zed-profile-count">已選 0 家 · 存於本機</span>
+          <button type="button" id="zed-apply-btn" data-i18n="zedApply">套用並查看地圖</button>
+        </div>
       </div>
     </section>
   </div>
@@ -1535,6 +1746,22 @@ const STRINGS = {
     badgeAlt: "{title}徽章",
     hiddenProgress: "隱藏進度",
     completionN: "完成度 {r}%",
+    zedBtn: "ZED 備援", zedTitle: "ZED 備援地圖", zedExit: "關閉備援地圖",
+    zedFrom: "出發", zedTo: "抵達", zedFromPh: "TPE / TSA", zedToPh: "TYO (HND/NRT)",
+    zedNearby: "含鄰近機場", zedOneStop: "允許 1 轉", zedMyZed: "我的 ZED ({n} 家)",
+    zedTab: "ZED 航司", zedTabSummary: "勾選可開員工票的航司。沒自訂過時，地圖會搜尋全部航司。",
+    zedAllianceAll: "全選", zedAllianceClear: "清空",
+    zedSelectedLocal: "已選 {n} 家 · 存於本機", zedApply: "套用並查看地圖",
+    zedDirect: "直飛", zedOneStopBadge: "1 轉", zedCross: "跨航司備援", zedZone: "Zone {n}",
+    zedCheckLoads: "查空位", zedCheckLoadsAria: "在 StaffTraveler 查 {route} 空位",
+    zedDisclaimer: "航線來自已公布的航網資料，當天班表與機位請再以 StaffTraveler / myIDTravel 確認。",
+    zedEmptyPrompt: "輸入出發與目的地，查看可備援的直飛與轉機。",
+    zedNoResult: "這組條件沒有找到備援航線。", zedSameMetro: "出發與目的地在同一個都會區。",
+    zedNoAirline: "尚未選擇 ZED 航司。", zedResultCount: "{n} 條備援",
+    zedResultCapped: "顯示距離最近的 {n} 條（共 {total} 條）",
+    zedSwap: "對調出發與抵達", zedCollapse: "收合／展開面板",
+    zedMilesKm: "{mi} mi · {km} km", zedSeasonalTag: "季節", zedScheduledTag: "即將開航",
+    zedSuggestEmpty: "找不到符合的機場", zedMetroTag: "都會",
   },
   en: {
     pageTitle: "SkyDex Route Atlas", brandTitle: "Route Atlas", achievementsBtn: "Achievements",
@@ -1654,6 +1881,22 @@ const STRINGS = {
     badgeAlt: "{title} badge",
     hiddenProgress: "Hidden progress",
     completionN: "{r}% complete",
+    zedBtn: "ZED Backup", zedTitle: "ZED Backup Map", zedExit: "Close backup map",
+    zedFrom: "From", zedTo: "To", zedFromPh: "TPE / TSA", zedToPh: "TYO (HND/NRT)",
+    zedNearby: "Nearby airports", zedOneStop: "Allow 1 stop", zedMyZed: "My ZED ({n})",
+    zedTab: "ZED Carriers", zedTabSummary: "Pick the carriers you can use for staff travel. Until you customize this list, the map searches every carrier.",
+    zedAllianceAll: "All", zedAllianceClear: "Clear",
+    zedSelectedLocal: "{n} selected · saved on this device", zedApply: "Apply and view map",
+    zedDirect: "Nonstop", zedOneStopBadge: "1 stop", zedCross: "Separate tickets", zedZone: "Zone {n}",
+    zedCheckLoads: "Check loads", zedCheckLoadsAria: "Check {route} loads on StaffTraveler",
+    zedDisclaimer: "Routes come from published network data. Confirm same-day schedules and loads in StaffTraveler / myIDTravel.",
+    zedEmptyPrompt: "Enter an origin and destination to see nonstop and connecting backup routes.",
+    zedNoResult: "No backup routes for this search.", zedSameMetro: "Origin and destination are in the same metro area.",
+    zedNoAirline: "No ZED carriers selected.", zedResultCount: "{n} option{s}",
+    zedResultCapped: "Showing the {n} shortest of {total}",
+    zedSwap: "Swap origin and destination", zedCollapse: "Collapse / expand panel",
+    zedMilesKm: "{mi} mi · {km} km", zedSeasonalTag: "Seasonal", zedScheduledTag: "Upcoming",
+    zedSuggestEmpty: "No matching airport", zedMetroTag: "Metro",
   },
 };
 function t(key) { return STRINGS[LANG]?.[key] || STRINGS.zh[key] || key; }
@@ -2932,7 +3175,8 @@ window.addEventListener("DOMContentLoaded", () => {
   resetRouteFilters({ skipApply: true });
   renderFilterPanel();
   initPkMode();
-  if (!bootPkFromUrl()) showAirline(activeAirline);
+  if (window.initZedMode) initZedMode();
+  if (!(window.bootZedFromUrl && bootZedFromUrl()) && !bootPkFromUrl()) showAirline(activeAirline);
   updateUI();
   syncLayoutVars();
   refreshAchievementGalleryButton();
@@ -2997,6 +3241,7 @@ const MAX_ENTER_ANIMATIONS = 60;
 
 function showAirline(id) {
   if (typeof pkState !== "undefined" && pkState.active) return;
+  if (window.zedState && zedState.active) return;
   const al = getFilteredRoutes(id);
   const meta = AIRLINE_META_INFO[id] || {};
   const otherIDs = AIRLINE_IDS.filter(x => x !== id);
@@ -3167,6 +3412,11 @@ function switchAirline(id) {
     'airline_id': id
   });
 
+  if (window.zedState && zedState.active) {
+    const sameAirline = id === activeAirline;
+    exitZedMode({ restore: sameAirline });
+    if (sameAirline) return;
+  }
   if (typeof pkState !== "undefined" && pkState.active) {
     const sameAirline = id === activeAirline;
     exitPkMode({ restore: sameAirline });
@@ -3559,7 +3809,7 @@ function renderAchievementGallery() {
   }).join("");
 }
 
-function openAchievementGallery() {
+function openAchievementGallery(preferredTab) {
   closeAirlinePicker();
   closeFilterPanel();
   renderAchievementGallery();
@@ -3567,7 +3817,10 @@ function openAchievementGallery() {
   const button = document.getElementById("achievement-gallery-button");
   if (!overlay) return;
   achievementGalleryReturnFocus = document.activeElement;
-  switchGalleryTab(currentAuthUser ? "flight" : "achievement");
+  const tab = preferredTab === "zed" || preferredTab === "flight" || preferredTab === "achievement"
+    ? preferredTab
+    : (currentAuthUser ? "flight" : "achievement");
+  switchGalleryTab(tab);
   overlay.classList.add("show");
   overlay.setAttribute("aria-hidden", "false");
   if (button) button.setAttribute("aria-expanded", "true");
@@ -3575,19 +3828,28 @@ function openAchievementGallery() {
 }
 
 function switchGalleryTab(tab) {
-  const isFlight = tab === "flight";
-  document.getElementById("gallery-tab-btn-achievement")?.classList.toggle("active", !isFlight);
-  document.getElementById("gallery-tab-btn-flight")?.classList.toggle("active", isFlight);
-  document.getElementById("gallery-tab-achievement")?.classList.toggle("active", !isFlight);
-  document.getElementById("gallery-tab-flight")?.classList.toggle("active", isFlight);
+  if (tab !== "flight" && tab !== "zed") tab = "achievement";
+  ["achievement", "flight", "zed"].forEach(name => {
+    const on = tab === name;
+    const btn = document.getElementById(`gallery-tab-btn-${name}`);
+    const panel = document.getElementById(`gallery-tab-${name}`);
+    btn?.classList.toggle("active", on);
+    btn?.setAttribute("aria-selected", on ? "true" : "false");
+    panel?.classList.toggle("active", on);
+  });
 
   const eyebrowEl = document.getElementById("achievement-gallery-eyebrow");
   const titleEl = document.getElementById("achievement-gallery-title");
   const summaryEl = document.getElementById("achievement-gallery-summary");
-  if (isFlight) {
+  if (tab === "flight") {
     if (eyebrowEl) eyebrowEl.textContent = "Flight Log";
     if (titleEl) titleEl.textContent = t("flightLogTab");
     if (summaryEl) summaryEl.textContent = t("flightLogSubtitle");
+  } else if (tab === "zed") {
+    if (eyebrowEl) eyebrowEl.textContent = "ZED carriers";
+    if (titleEl) titleEl.textContent = t("zedTab");
+    if (summaryEl) summaryEl.textContent = t("zedTabSummary");
+    if (window.renderZedProfileTab) renderZedProfileTab();
   } else {
     if (eyebrowEl) eyebrowEl.textContent = "Achievement collection";
     if (titleEl) titleEl.textContent = t("achievementGallery");
@@ -3596,7 +3858,7 @@ function switchGalleryTab(tab) {
     if (summaryEl) summaryEl.innerHTML = `<strong>${unlockedCount}/${ACHIEVEMENT_DEFINITIONS.length}</strong> ${t("badgeSummary")}`;
   }
 
-  if (isFlight) {
+  if (tab === "flight") {
     if (!currentAuthUser) { authFabClick(); return; }
     flightLogRouteFilter = null;
     flightLogVisibleGroups = 5;
@@ -3949,6 +4211,7 @@ function selectGlobalRoute(id, iata, origin) {
   const d = (AIRLINES[id] || []).find(x => x.iata === iata && String(x.origin || "") === String(origin || ""));
   if (!d) return;
   if (typeof pkState !== "undefined" && pkState.active) exitPkMode({ restore: false });
+  if (window.zedState && zedState.active) exitZedMode({ restore: false });
 
   closeRoutePopup();
   hideInfoCard();
@@ -5166,6 +5429,8 @@ async function authLogout() {
   if (document.getElementById('achievement-gallery-overlay')?.classList.contains('show')) {
     if (document.getElementById('gallery-tab-btn-flight')?.classList.contains('active')) {
       renderFlightLogPanel();
+    } else if (document.getElementById('gallery-tab-btn-zed')?.classList.contains('active') && window.renderZedProfileTab) {
+      renderZedProfileTab();
     } else {
       renderAchievementGallery();
     }
@@ -5384,9 +5649,21 @@ function pkSyncUrl() {
     url.searchParams.set("compare", `${pkState.a},${pkState.b}`);
     url.searchParams.delete("region");
     url.searchParams.delete("airline");
+    url.searchParams.delete("zed");
+    url.searchParams.delete("from");
+    url.searchParams.delete("to");
+    url.searchParams.delete("near");
+    url.searchParams.delete("stop");
+  } else if (window.zedState && zedState.active) {
+    url.searchParams.delete("compare");
   } else {
     url.searchParams.delete("compare");
     url.searchParams.delete("region");
+    url.searchParams.delete("zed");
+    url.searchParams.delete("from");
+    url.searchParams.delete("to");
+    url.searchParams.delete("near");
+    url.searchParams.delete("stop");
     if (activeAirline) url.searchParams.set("airline", activeAirline);
   }
   history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
@@ -5752,6 +6029,7 @@ function swapPkAirlines() {
 }
 function enterPkMode(a, b) {
   if (!AIRLINES[a] || !AIRLINES[b] || a === b) return;
+  if (window.zedState && zedState.active) exitZedMode({ restore: false });
   closeRoutePopup();
   hideInfoCard();
   clearSelectedAirport();
@@ -5820,6 +6098,20 @@ function initPkMode() {
   }
 }
 
+window.SKYDEX = {
+  get map() { return map; },
+  get lang() { return LANG; },
+  get pkActive() { return pkState.active; },
+  get airline() { return activeAirline; },
+  get myFlights() { return myFlightsVisible; },
+  get airlineIds() { return AIRLINE_IDS; },
+  get airlines() { return AIRLINES; },
+  get meta() { return AIRLINE_META_INFO; },
+  get hubs() { return HUB_COORDS; },
+  get cityEn() { return AIRPORT_CITY_EN; },
+};
+
 </script>
+<script src="zed.js?v=20261228-zed3"></script>
 </body>
 </html>

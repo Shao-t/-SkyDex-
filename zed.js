@@ -128,6 +128,9 @@
     const h = n => n.toString(16).padStart(2, "0");
     return `#${h(mix(r))}${h(mix(g))}${h(mix(b))}`;
   }
+  function zedColor(id) {
+    return (typeof PK_COLOR_OVERRIDES !== "undefined" && PK_COLOR_OVERRIDES[id]) || metaOf(id).color;
+  }
   function zedAirlineName(id) {
     const meta = metaOf(id);
     if (lang() === "en") return meta.commercialName || meta.fullName || meta.shortName || id;
@@ -557,13 +560,13 @@
       for (let i = 1; i < result.path.length; i += 1) {
         const arc = zedArcPoints([result.path[i - 1], result.path[i]]);
         if (arc.length < 2) continue;
-        const color = selected ? "#F6C84A" : zedStrokeColor(metaOf(result.airlines[Math.min(i - 1, result.airlines.length - 1)]).color);
+        const color = selected ? "#F6C84A" : zedStrokeColor(zedColor(result.airlines[Math.min(i - 1, result.airlines.length - 1)]));
         const line = L.polyline(arc, {
           renderer: zedEnsureRenderer(),
           color,
           weight: selected ? 3.4 : 1.7,
-          opacity: selected ? 0.95 : (zedState.selected ? 0.28 : 0.62),
-          dashArray: dashed ? "7 7" : null,
+          opacity: selected ? 0.95 : (zedState.selected ? 0.28 : 0.62) * (dashed ? 0.6 : 1),
+          dashArray: null,
           interactive: true,
           lineCap: "round",
         });
@@ -628,7 +631,7 @@
   function zedCarrierHtml(result) {
     const unique = zedUnique(result.airlines);
     return unique.map(id => {
-      const color = zedSafeColor(metaOf(id).color);
+      const color = zedSafeColor(zedColor(id));
       return `<span class="zed-carrier"><i class="zed-dot" style="background:${color}"></i><span>${escHtml(zedAirlineName(id))}</span><b>${escHtml(id)}</b></span>`;
     }).join(`<span class="zed-carrier-join">+</span>`);
   }
@@ -795,7 +798,7 @@
     const selected = new Set(zedEffectiveAirlines());
     grid.innerHTML = airlineIds().map(id => {
       const on = selected.has(id);
-      const color = zedSafeColor(metaOf(id).color);
+      const color = zedSafeColor(zedColor(id));
       return `<button type="button" class="zed-airline-card${on ? " on" : ""}" data-zed-airline="${escHtml(id)}" aria-pressed="${on}">
         <i class="zed-dot" style="background:${color}"></i>
         <span class="zed-airline-copy"><span class="zed-airline-name">${escHtml(zedAirlineName(id))}</span><span class="zed-airline-code">${escHtml(id)}</span></span>

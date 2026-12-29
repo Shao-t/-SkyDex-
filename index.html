@@ -3125,6 +3125,14 @@ window.addEventListener("DOMContentLoaded", () => {
     .bindTooltip(hubLabelHtml(hubLabelText("NRT")), { permanent:true, direction:"right", offset:[7,0] });
   hubMarkers["NH_KIX"] = L.circleMarker(HUB_COORDS.KIX, { radius:6, color:"#005BAC", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("KIX")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["JL_HND"] = L.circleMarker(HUB_COORDS.HND, { radius:8, color:"#CC0000", fillColor:"#CC0000", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("HND")), { permanent:true, direction:"right", offset:[9,0] });
+  hubMarkers["JL_NRT"] = L.circleMarker(HUB_COORDS.NRT, { radius:6, color:"#CC0000", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("NRT")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["JL_KIX"] = L.circleMarker(HUB_COORDS.KIX, { radius:6, color:"#CC0000", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("KIX")), { permanent:true, direction:"right", offset:[7,0] });
+  hubMarkers["JL_NGO"] = L.circleMarker(HUB_COORDS.NGO, { radius:6, color:"#CC0000", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
+    .bindTooltip(hubLabelHtml(hubLabelText("NGO")), { permanent:true, direction:"right", offset:[7,0] });
   hubMarkers["VN_HAN"] = L.circleMarker(HUB_COORDS.HAN, { radius:8, color:"#0072BC", fillColor:"#0072BC", fillOpacity:1, weight:2, interactive:false })
     .bindTooltip(hubLabelHtml(hubLabelText("HAN")), { permanent:true, direction:"right", offset:[9,0] });
   hubMarkers["VN_SGN"] = L.circleMarker(HUB_COORDS.SGN, { radius:6, color:"#0072BC", fillColor:"#fff", fillOpacity:1, weight:2, interactive:false })
@@ -3336,6 +3344,13 @@ function showAirline(id) {
     ["NRT","KIX"].forEach(o => {
       const hasRoutes = al.some(d => d.origin === o);
       const marker = hubMarkers[`NH_${o}`];
+      if (hasRoutes && marker) wantedHubs.add(marker);
+    });
+  }
+  if (id === "JL") {
+    ["NRT","KIX","NGO"].forEach(o => {
+      const hasRoutes = al.some(d => d.origin === o);
+      const marker = hubMarkers[`JL_${o}`];
       if (hasRoutes && marker) wantedHubs.add(marker);
     });
   }

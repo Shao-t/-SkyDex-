@@ -2479,7 +2479,7 @@ try {
     ["AAT", "ACTIVE"],   // ← 待確認：民航局 2026-07-24 表有上航「上海—阿勒泰」2026-06-30 註銷；照指示維持 ACTIVE
     // C919 3
     ["ZUH", "ACTIVE"],
-    ["SHE", "SEASONAL"],   // ← 待 Shao 決定：官方寫「季節性恢復」
+    ["SHE", "ACTIVE"],
     ["CGO", "ACTIVE"],
   ];
 
@@ -2494,6 +2494,64 @@ try {
   });
 })();
 } catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 L2390）", error); }
+
+// ─── 2026-12 MU 上海雙場國內線補齊：浦東／虹橋新增 17 條 ─────────────
+// 範圍：PVG 或 SHA 出發的中國大陸國內線。起點依核定清單，不另建反向列。
+// 營運公司：上海航空（FM）照現有慣例也放在 MU。
+// flightNumbers 與 frequency 一律留空。
+// 待 Shao 決定：PVG–TFU 維持現況，這個區塊沒有改它。
+try {
+(() => {
+  const airportAdds = [
+    ["DAT", "大同", "Datong Yungang International Airport", "China", 40.0614, 113.4805, "CHINA"],
+    ["ZAT", "昭通", "Zhaotong Zhaoyang Airport", "China", 27.2058, 103.6915, "CHINA"],
+    ["ZYI", "遵義", "Zunyi Xinzhou Airport", "China", 27.8107, 107.2472, "CHINA"],
+    ["ACX", "興義", "Xingyi Wanfenglin Airport", "China", 25.0834, 104.9608, "CHINA"],
+    ["NAO", "南充", "Nanchong Gaoping Airport", "China", 30.7981, 106.1642, "CHINA"],
+    ["JNZ", "錦州", "Jinzhou Bay Airport", "China", 40.936, 121.2771, "CHINA"],
+    ["DSN", "鄂爾多斯", "Ordos Ejin Horo International Airport", "China", 39.4935, 109.8599, "CHINA"],
+    ["YBP", "宜賓", "Yibin Wuliangye Airport", "China", 28.8584, 104.5262, "CHINA"],
+    ["HDG", "邯鄲", "Handan Airport", "China", 36.5248, 114.4241, "CHINA"],
+    ["LZO", "瀘州", "Luzhou Yunlong Airport", "China", 29.0304, 105.4684, "CHINA"],
+    ["LZH", "柳州", "Liuzhou Bailian Airport", "China", 24.2075, 109.391, "CHINA"],
+    ["JGN", "嘉峪關", "Jiayuguan International Airport", "China", 39.8591, 98.3393, "CHINA"],
+  ];
+  airportAdds.forEach(([iata, city, airportName, country, lat, lon, region]) => {
+    if (!window.AIRPORT_MASTER[iata]) window.AIRPORT_MASTER[iata] = { city, airportName, country, coords:[lat, lon], region };
+  });
+
+  // [origin, iata, status]
+  const routes = [
+    ["PVG", "PEK", "ACTIVE"],
+    ["SHA", "PEK", "ACTIVE"],
+    ["SHA", "CAN", "ACTIVE"],
+    ["PVG", "SWA", "ACTIVE"],
+    ["PVG", "DAT", "ACTIVE"],
+    ["PVG", "ZAT", "ACTIVE"],
+    ["PVG", "ZYI", "ACTIVE"],
+    ["PVG", "ACX", "ACTIVE"],
+    ["PVG", "NAO", "ACTIVE"],
+    ["PVG", "JNZ", "ACTIVE"],
+    ["PVG", "DSN", "ACTIVE"],
+    ["PVG", "YBP", "ACTIVE"],
+    ["PVG", "HDG", "ACTIVE"],
+    ["PVG", "LZO", "ACTIVE"],
+    ["SHA", "LZO", "ACTIVE"],
+    ["PVG", "LZH", "ACTIVE"],
+    ["PVG", "JGN", "ACTIVE"],
+  ];
+
+  const existing = new Set(window.AIRLINE_DATA.MU.map(route => `${route.origin}:${route.iata}`));
+  routes.forEach(([origin, iata, status]) => {
+    const key = `${origin}:${iata}`;
+    if (existing.has(key)) throw new Error(`MU duplicate route: ${key}`);
+    const airport = window.AIRPORT_MASTER[iata];
+    if (!airport) throw new Error(`MU route airport missing from AIRPORT_MASTER: ${iata}`);
+    window.AIRLINE_DATA.MU.push({ iata, ...airport, frequency:null, frequencyType:"weekly", lastUpdated:"2026-12", flightNumbers:[], origin, airline:"MU", alliance:"SkyTeam", status });
+    existing.add(key);
+  });
+})();
+} catch (error) { console.error("[airline-data] 補丁失敗（airline-data.js 區塊 MU 上海雙場國內線）", error); }
 try {
 // ─── 2026-12 VJ 越捷航空／VZ 泰越捷航空：台灣出發航線（只做 TPE／KHH／RMQ／TNN） ─────────────
 // 起點一律是台灣機場；不收越南或泰國境內線，也不收沒有台灣機場的航段。

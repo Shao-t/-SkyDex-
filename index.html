@@ -1165,17 +1165,14 @@
     .zed-card.active { border-color: var(--sd-accent); }
     .zed-card-top { display: flex; align-items: center; gap: 8px; }
     .zed-kind { color: var(--sd-accent); font-size: 12px; font-weight: 700; }
-    .zed-loads { margin-left: auto; color: var(--sd-accent); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
     .zed-carriers { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
     .zed-carrier { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
     .zed-carrier b { color: var(--sd-text-2); font-weight: 700; letter-spacing: .03em; }
     .zed-carrier-join { color: var(--sd-text-3); }
     .zed-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; display: inline-block; box-shadow: 0 0 0 1px rgba(255,255,255,.28); }
     .zed-route { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 14px; font-weight: 700; }
-    .zed-zone { color: var(--sd-accent); font-size: 12px; font-weight: 700; white-space: nowrap; }
     .zed-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; color: var(--sd-text-2); font-size: 12px; }
     .zed-tag { padding: 1px 6px; border-radius: 999px; background: var(--sd-surface); }
-    .zed-tag.cross { color: var(--sd-accent); }
     #gallery-tab-zed { overflow: hidden; }
     .zed-profile-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
     .zed-alliance-row {
@@ -1426,7 +1423,7 @@
       </button>
     </div>
     <div id="zed-panel-body"></div>
-    <p class="zed-disclaimer" data-i18n="zedDisclaimer">航線來自已公布的航網資料，當天班表與機位請再以 StaffTraveler / myIDTravel 確認。</p>
+    <p class="zed-disclaimer" data-i18n="zedDisclaimer">航線來自已公布的航網資料，當天班表與機位請再以 myIDTravel 確認。</p>
   </aside>
 
   <!-- Zoom -->
@@ -1770,9 +1767,8 @@ const STRINGS = {
     zedTab: "ZED 航司", zedTabSummary: "勾選可開員工票的航司。沒自訂過時，地圖會搜尋全部航司。",
     zedAllianceAll: "全選", zedAllianceClear: "清空",
     zedSelectedLocal: "已選 {n} 家 · 存於本機", zedApply: "套用並查看地圖",
-    zedDirect: "直飛", zedOneStopBadge: "1 轉", zedCross: "跨航司備援", zedZone: "Zone {n}",
-    zedCheckLoads: "查空位", zedCheckLoadsAria: "在 StaffTraveler 查 {route} 空位",
-    zedDisclaimer: "航線來自已公布的航網資料，當天班表與機位請再以 StaffTraveler / myIDTravel 確認。",
+    zedDirect: "直飛", zedOneStopBadge: "1 轉",
+    zedDisclaimer: "航線來自已公布的航網資料，當天班表與機位請再以 myIDTravel 確認。",
     zedEmptyPrompt: "輸入出發與目的地，查看可備援的直飛與轉機。",
     zedNoResult: "這組條件沒有找到備援航線。", zedSameMetro: "出發與目的地在同一個都會區。",
     zedNoAirline: "尚未選擇 ZED 航司。", zedResultCount: "{n} 條備援",
@@ -1905,9 +1901,8 @@ const STRINGS = {
     zedTab: "ZED Carriers", zedTabSummary: "Pick the carriers you can use for staff travel. Until you customize this list, the map searches every carrier.",
     zedAllianceAll: "All", zedAllianceClear: "Clear",
     zedSelectedLocal: "{n} selected · saved on this device", zedApply: "Apply and view map",
-    zedDirect: "Nonstop", zedOneStopBadge: "1 stop", zedCross: "Separate tickets", zedZone: "Zone {n}",
-    zedCheckLoads: "Check loads", zedCheckLoadsAria: "Check {route} loads on StaffTraveler",
-    zedDisclaimer: "Routes come from published network data. Confirm same-day schedules and loads in StaffTraveler / myIDTravel.",
+    zedDirect: "Nonstop", zedOneStopBadge: "1 stop",
+    zedDisclaimer: "Routes come from published network data. Confirm same-day schedules and loads in myIDTravel.",
     zedEmptyPrompt: "Enter an origin and destination to see nonstop and connecting backup routes.",
     zedNoResult: "No backup routes for this search.", zedSameMetro: "Origin and destination are in the same metro area.",
     zedNoAirline: "No ZED carriers selected.", zedResultCount: "{n} option{s}",
@@ -6148,6 +6143,6 @@ window.SKYDEX = {
 };
 
 </script>
-<script src="zed.js?v=20261228-zed3"></script>
+<script src="zed.js?v=20261230-zed4"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// SkyDex ZED 備援：航司清單、都會機場、大圓距離分區，以及備援航線搜尋。
+// SkyDex ZED 備援：航司清單、都會機場、大圓距離，以及備援航線搜尋。
 // 航司只用顏色圓點 + 名稱 + IATA 識別，不使用任何航空公司標誌。
 (function () {
   "use strict";
@@ -6,11 +6,7 @@
   const ZED_PROFILE_KEY = "skydex_zed_profile_v1";
   const ZED_RESULT_CAP = 20;
   const KM_PER_MILE = 1.609344;
-  // 標準 ZED 分區（statute miles）：1 1–450、2 451–750、3 751–1600、4 1601–3200、
-  // 5 3201–4080、6 4081–5000、7 5001–6100、8 6101–7100、9 7101 以上。
-  const ZED_ZONE_MAX_MILES = [450, 750, 1600, 3200, 4080, 5000, 6100, 7100, Infinity];
   const ZED_OK_STATUS = new Set(["ACTIVE", "SEASONAL", "SCHEDULED"]);
-  const ZED_LOADS_URL = "https://www.stafftraveler.com/";
 
   // metroOnly：代碼本身不是機場，搜尋時一律展開成組內機場。
   // 代碼同時是機場（TPE、SHA、BKK）時，單獨輸入該代碼只代表那一座機場；鄰近機場開關再開啟同組。
@@ -99,13 +95,6 @@
     const dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2;
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
-  }
-  function zedZoneOfMiles(miles) {
-    const n = Math.max(0, Number(miles) || 0);
-    for (let i = 0; i < ZED_ZONE_MAX_MILES.length; i += 1) {
-      if (n <= ZED_ZONE_MAX_MILES[i]) return i + 1;
-    }
-    return 9;
   }
   function zedStatusRank(status) {
     if (status === "ACTIVE") return 0;
@@ -387,7 +376,6 @@
       ...result,
       km,
       miles,
-      zone: zedZoneOfMiles(miles),
       seasonal: result.statuses.includes("SEASONAL"),
       scheduled: result.statuses.includes("SCHEDULED"),
       id: `${result.kind}|${result.airlines.join("+")}|${result.path.join(">")}`,
@@ -476,9 +464,7 @@
     }
 
     results.sort((a, b) => {
-      const da = a.kind === "direct" ? 0 : 1;
-      const db = b.kind === "direct" ? 0 : 1;
-      return da - db || a.km - b.km || a.id.localeCompare(b.id);
+      return Number(a.cross) - Number(b.cross) || a.km - b.km || a.id.localeCompare(b.id);
     });
     return {
       notice: results.length ? "ok" : "none",
@@ -639,17 +625,15 @@
     const kind = result.kind === "direct" ? t("zedDirect") : t("zedOneStopBadge");
     const route = result.path.join(" → ");
     const tags = [];
-    if (result.cross) tags.push(`<span class="zed-tag cross">${escHtml(t("zedCross"))}</span>`);
     if (result.seasonal) tags.push(`<span class="zed-tag">${escHtml(t("zedSeasonalTag"))}</span>`);
     if (result.scheduled) tags.push(`<span class="zed-tag">${escHtml(t("zedScheduledTag"))}</span>`);
     const active = result.id === zedState.selected ? " active" : "";
     return `<article class="zed-card${active}" data-zed-id="${escHtml(result.id)}" tabindex="0" role="button">
       <div class="zed-card-top">
         <span class="zed-kind">${escHtml(kind)}</span>
-        <a class="zed-loads" href="${ZED_LOADS_URL}" target="_blank" rel="noopener noreferrer" aria-label="${escHtml(fmt("zedCheckLoadsAria", { route }))}">${escHtml(t("zedCheckLoads"))} ↗</a>
       </div>
       <div class="zed-carriers">${zedCarrierHtml(result)}</div>
-      <div class="zed-route"><span>${escHtml(route)}</span><span class="zed-zone">${escHtml(fmt("zedZone", { n: result.zone }))}</span></div>
+      <div class="zed-route"><span>${escHtml(route)}</span></div>
       <div class="zed-meta"><span>${escHtml(fmt("zedMilesKm", { mi: result.miles.toLocaleString(), km: result.km.toLocaleString() }))}</span>${tags.join("")}</div>
     </article>`;
   }
@@ -1074,7 +1058,6 @@
     parseToken: zedParseToToken,
     expandToken: zedExpandToken,
     search: zedSearchRoutes,
-    zoneOfMiles: zedZoneOfMiles,
     loadProfile: zedLoadProfile,
     effectiveAirlines: zedEffectiveAirlines,
   };

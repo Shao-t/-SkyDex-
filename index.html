@@ -3451,7 +3451,15 @@ function playNeon(id) {
   const start = () => {
     if (id !== activeAirline || (window.zedState && zedState.active) || (typeof pkState !== "undefined" && pkState.active)) return;
     const size = map.getSize(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const arcs = getFilteredRoutes(id).map(d => routePatternArc(d, id, routeServicePatterns(d)[0]).map(p => map.latLngToContainerPoint(p)));
+    // 最多射 15 顆：各地區內洗牌後輪流抽，方向才不會全擠在同一區。
+    const groups = {};
+    getFilteredRoutes(id).forEach(d => (groups[d.region] ||= []).push(d));
+    const queues = Object.values(groups).map(list => list.map(d => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map(e => e[1]));
+    const picked = [];
+    while (picked.length < 15 && queues.some(q => q.length)) {
+      queues.forEach(q => { if (q.length && picked.length < 15) picked.push(q.pop()); });
+    }
+    const arcs = picked.map(d => routePatternArc(d, id, routeServicePatterns(d)[0]).map(p => map.latLngToContainerPoint(p)));
     if (!arcs.length) return;
     canvas = document.createElement("canvas");
     canvas.width = size.x * dpr;

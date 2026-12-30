@@ -1108,6 +1108,9 @@
       background: var(--sd-surface-2); color: var(--sd-text); cursor: pointer;
     }
     .zed-search { position: relative; padding: 4px; }
+    .zed-exit, .zed-swap, .zed-pill, .zed-alliance-pill { position: relative; }
+    .zed-exit::before, .zed-swap::before { content: ""; position: absolute; inset: -4px; }
+    .zed-pill::before, .zed-alliance-pill::before { content: ""; position: absolute; inset: -6px 0; }
     .zed-field { flex: 1; min-width: 0; }
     .zed-field input {
       width: 100%; height: 40px; border: 0; border-radius: 10px; padding: 0 12px;
@@ -1139,7 +1142,7 @@
     .zed-alliance-pill.on { color: var(--sd-text); border-color: var(--sd-accent); background: var(--sd-surface-2); }
     #zed-panel {
       display: none; position: absolute; top: calc(72px + env(safe-area-inset-top)); right: 16px; z-index: 26;
-      width: min(380px, calc(100vw - 32px));
+      width: min(360px, calc(100vw - 32px));
       max-height: calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       overflow: hidden; flex-direction: column;
       background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-lg); box-shadow: var(--sd-float-shadow);
@@ -1214,11 +1217,16 @@
       .zed-entry-icon { display: block; }
     }
     @media (max-width: 768px) {
-      #zed-chrome { left: 10px; right: 10px; width: auto; top: calc(60px + env(safe-area-inset-top)); }
+      #zed-chrome { left: 10px; right: 10px; width: auto; top: calc(8px + env(safe-area-inset-top)); }
+      .zed-titlebar { align-self: flex-start; justify-content: center; width: 44px; height: 44px; padding: 0; }
+      .zed-title { display: none; }
+      .zed-field input { padding: 0 8px; }
+      .zed-alliance-row { flex-wrap: nowrap; gap: 4px; padding-left: 12px; padding-right: 12px; }
+      .zed-alliance-pill { flex: 1 0 auto; padding: 0 6px; font-size: 12px; white-space: nowrap; }
       .zed-field input { font-size: 16px; }
       #zed-panel {
         top: auto; right: 0; left: 0; bottom: 0; width: 100%; z-index: 27;
-        max-height: calc(100dvh - 228px - env(safe-area-inset-top)); border-radius: var(--sd-r-lg) var(--sd-r-lg) 0 0;
+        max-height: calc(100dvh - 174px - env(safe-area-inset-top)); border-radius: var(--sd-r-lg) var(--sd-r-lg) 0 0;
         transform: translateY(calc(100% - 86px - env(safe-area-inset-bottom)));
         transition: transform var(--sd-base) var(--sd-ease);
       }
@@ -1230,6 +1238,16 @@
       .zed-panel-header { padding-top: 8px; cursor: pointer; }
       body.zed-mode #zoom-ctrl { bottom: calc(108px + env(safe-area-inset-bottom)); }
       body.zed-mode.zed-drawer-expanded #zoom-ctrl { opacity: 0; pointer-events: none; }
+    }
+    @media (max-width: 359px) {
+      .zed-pills { flex-wrap: nowrap; gap: 4px; }
+      .zed-pill { padding: 0 8px; font-size: 12px; white-space: nowrap; }
+      .zed-alliance-row { gap: 3px; }
+      .zed-search { gap: 4px; }
+      .zed-swap { width: 28px; flex: 0 0 auto; }
+      .zed-swap::before { inset: -4px -8px; }
+      .zed-field input { padding: 0 4px; letter-spacing: -.03em; }
+      .zed-alliance-pill { padding: 0 4px; font-size: 11px; }
     }
 
   </style>
@@ -1386,7 +1404,7 @@
       </label>
       <button class="zed-swap" id="zed-swap-btn" type="button" data-i18n-aria="zedSwap" aria-label="對調出發與抵達">⇄</button>
       <label class="zed-field">
-        <input id="zed-to" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-controls="zed-suggest" aria-expanded="false" data-i18n-placeholder="zedToPh" data-i18n-aria="zedTo" placeholder="TYO (HND/NRT)" aria-label="抵達" />
+        <input id="zed-to" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" role="combobox" aria-autocomplete="list" aria-controls="zed-suggest" aria-expanded="false" data-i18n-placeholder="zedToPh" data-i18n-aria="zedTo" placeholder="HND / NRT" aria-label="抵達" />
       </label>
       <div id="zed-suggest" class="zed-suggest" hidden></div>
     </div>
@@ -1747,7 +1765,7 @@ const STRINGS = {
     hiddenProgress: "隱藏進度",
     completionN: "完成度 {r}%",
     zedBtn: "ZED 備援", zedTitle: "ZED 備援地圖", zedExit: "關閉備援地圖",
-    zedFrom: "出發", zedTo: "抵達", zedFromPh: "TPE / TSA", zedToPh: "TYO (HND/NRT)",
+    zedFrom: "出發", zedTo: "抵達", zedFromPh: "TPE / TSA", zedToPh: "HND / NRT",
     zedNearby: "含鄰近機場", zedOneStop: "允許 1 轉", zedMyZed: "我的 ZED ({n} 家)",
     zedTab: "ZED 航司", zedTabSummary: "勾選可開員工票的航司。沒自訂過時，地圖會搜尋全部航司。",
     zedAllianceAll: "全選", zedAllianceClear: "清空",
@@ -1882,7 +1900,7 @@ const STRINGS = {
     hiddenProgress: "Hidden progress",
     completionN: "{r}% complete",
     zedBtn: "ZED Backup", zedTitle: "ZED Backup Map", zedExit: "Close backup map",
-    zedFrom: "From", zedTo: "To", zedFromPh: "TPE / TSA", zedToPh: "TYO (HND/NRT)",
+    zedFrom: "From", zedTo: "To", zedFromPh: "TPE / TSA", zedToPh: "HND / NRT",
     zedNearby: "Nearby airports", zedOneStop: "Allow 1 stop", zedMyZed: "My ZED ({n})",
     zedTab: "ZED Carriers", zedTabSummary: "Pick the carriers you can use for staff travel. Until you customize this list, the map searches every carrier.",
     zedAllianceAll: "All", zedAllianceClear: "Clear",
@@ -2774,12 +2792,13 @@ const AIRLINE_IDS = Object.keys(AIRLINE_META_INFO).sort((a, b) => {
   const homeA = HOME_HUBS.has(AIRLINE_META_INFO[a]?.hub);
   const homeB = HOME_HUBS.has(AIRLINE_META_INFO[b]?.hub);
   if (homeA !== homeB) return homeA ? -1 : 1;
-  return airlineCommercialName(a).localeCompare(airlineCommercialName(b));
+  return (AIRLINE_META_INFO[a]?.commercialName || a).localeCompare(AIRLINE_META_INFO[b]?.commercialName || b);
 });
 const AIRLINES = Object.fromEntries(AIRLINE_IDS.map(id => [id, AIRLINE_DATA[id] || []]));
 
 function airlineCommercialName(id) {
   const meta = AIRLINE_META_INFO[id] || {};
+  if (LANG !== "en" && meta.shortName) return meta.shortName;
   return meta.commercialName || meta.fullName || meta.shortName || id;
 }
 
@@ -3852,6 +3871,8 @@ function switchGalleryTab(tab) {
     btn?.setAttribute("aria-selected", on ? "true" : "false");
     panel?.classList.toggle("active", on);
   });
+  const authRow = document.getElementById("achievement-gallery-auth-row");
+  if (authRow) authRow.style.display = tab === "zed" ? "none" : "";
 
   const eyebrowEl = document.getElementById("achievement-gallery-eyebrow");
   const titleEl = document.getElementById("achievement-gallery-title");
@@ -4360,7 +4381,7 @@ function renderFlightLogRecords(rows) {
     },
     {
       label: t('statTopAirline'),
-      value: topAirlineId ? escHtml(window.AIRLINE_META?.[topAirlineId]?.commercialName || topAirlineId) : '—',
+      value: topAirlineId ? escHtml(airlineCommercialName(topAirlineId)) : '—',
       sub: topAirlineId ? fmt('tripsN', { n: airlineCounts[topAirlineId] }) : '',
     },
     {
@@ -4673,7 +4694,7 @@ function renderTripEntry(legs, crossYear, isUpcoming) {
   const legLabels = isSimpleRoundTrip ? [t("legOutbound"), t("legInbound")] : (isMultiLeg ? legs.map((_, i) => t("legN").replace("{n}", i + 1)) : [t("legOneWay")]);
   const legRowsHtml = legs.map((r, i) => {
     const meta = window.AIRLINE_META?.[r.airline_id];
-    const airlineName = meta?.commercialName || meta?.fullName || meta?.shortName || '';
+    const airlineName = meta ? airlineCommercialName(r.airline_id) : '';
     return `
     <div class="ticket-leg-block">
       <div class="ticket-leg-row">
@@ -5944,8 +5965,8 @@ function renderPkPanel(model, colors) {
   const pct = n => `${(n * 100).toFixed(1)}%`;
   body.innerHTML = `
     <div class="pk-side-heads">
-      <span><i class="airline-chip-dot" style="background:${colors.a}"></i>${escHtml(AIRLINE_META_INFO[pkState.a]?.shortName || pkState.a)} ${pkState.a}</span>
-      <span>${pkState.b} ${escHtml(AIRLINE_META_INFO[pkState.b]?.shortName || pkState.b)}<i class="airline-chip-dot" style="background:${colors.b}"></i></span>
+      <span><i class="airline-chip-dot" style="background:${colors.a}"></i>${escHtml(airlineCommercialName(pkState.a))} ${pkState.a}</span>
+      <span>${pkState.b} ${escHtml(airlineCommercialName(pkState.b))}<i class="airline-chip-dot" style="background:${colors.b}"></i></span>
     </div>
     <div class="pk-kpi"><div><div class="pk-kpi-val">${model.airportsA.size}<small>${LANG === "en" ? "" : " 個"}</small></div></div><div class="pk-kpi-mid">${t("pkDestinations")}</div><div class="pk-kpi-right"><div class="pk-kpi-val">${model.airportsB.size}<small>${LANG === "en" ? "" : " 個"}</small></div></div></div>
     <div class="pk-kpi"><div><div class="pk-kpi-val">${model.routesA.length}<small>${LANG === "en" ? "" : " 條"}</small></div></div><div class="pk-kpi-mid">${t("pkRoutes")}</div><div class="pk-kpi-right"><div class="pk-kpi-val">${model.routesB.length}<small>${LANG === "en" ? "" : " 條"}</small></div></div></div>

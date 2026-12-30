@@ -3461,10 +3461,8 @@ function playNeon(id) {
     const x = canvas.getContext("2d");
     x.scale(dpr, dpr);
     const hex = (AIRLINE_META_INFO[id] || {}).color || "#00e5ff";
-    // 深色品牌色在加色混合下不會發光：先把最亮色版拉到 255，再稍微提亮。
-    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-    const gain = 255 / Math.max(...rgb, 1);
-    const color = `rgb(${rgb.map(v => Math.round(v * gain * 0.8 + 255 * 0.2)).join(",")})`;
+    // 品牌色混 35% 介面文字色 #F5F5F7：深底上看得清楚，又不刺眼。
+    const color = `rgb(${[1, 3, 5].map((i, n) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.65 + [245, 245, 247][n] * 0.35)).join(",")})`;
     const TAIL = 0.25;
     const t0 = performance.now();
     const frame = now => {
@@ -3473,14 +3471,13 @@ function playNeon(id) {
       if (p >= 1 + TAIL) { stopNeon(); return; }
       const head = Math.min(1, p), tail = Math.max(0, p - TAIL);
       x.clearRect(0, 0, size.x, size.y);
-      x.globalCompositeOperation = "lighter";
       x.strokeStyle = color;
       arcs.forEach(arc => {
         const at = t => {
           const f = t * (arc.length - 1), i = Math.min(Math.floor(f), arc.length - 2), r = f - i;
           return { x: arc[i].x + (arc[i + 1].x - arc[i].x) * r, y: arc[i].y + (arc[i + 1].y - arc[i].y) * r };
         };
-        [[7, 0.2], [2, 1]].forEach(([width, alpha]) => {
+        [[4, 0.08], [1.5, 0.65]].forEach(([width, alpha]) => {
           x.lineWidth = width;
           let from = at(tail);
           for (let k = 1; k <= 16; k += 1) {
@@ -3496,9 +3493,9 @@ function playNeon(id) {
         if (p > 1) return;
         const h = at(head);
         x.globalAlpha = 1;
-        x.fillStyle = "#fff";
+        x.fillStyle = "#F5F5F7";
         x.beginPath();
-        x.arc(h.x, h.y, 2, 0, Math.PI * 2);
+        x.arc(h.x, h.y, 1.6, 0, Math.PI * 2);
         x.fill();
       });
       raf = requestAnimationFrame(frame);

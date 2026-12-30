@@ -28,6 +28,7 @@
     active: false,
     nearby: true,
     oneStop: true,
+    sameOnly: false,
     fromToken: "",
     toToken: "",
     fromAirports: [],
@@ -463,13 +464,14 @@
       });
     }
 
-    results.sort((a, b) => {
+    const shown = options.sameOnly ? results.filter(r => !r.cross) : results;
+    shown.sort((a, b) => {
       return Number(a.cross) - Number(b.cross) || a.km - b.km || a.id.localeCompare(b.id);
     });
     return {
-      notice: results.length ? "ok" : "none",
-      results: results.slice(0, ZED_RESULT_CAP),
-      total: results.length,
+      notice: shown.length ? "ok" : "none",
+      results: shown.slice(0, ZED_RESULT_CAP),
+      total: shown.length,
     };
   }
 
@@ -665,6 +667,7 @@
     const found = zedSearchRoutes(zedState.fromAirports, zedState.toAirports, {
       airlines: zedEffectiveAirlines(),
       oneStop: zedState.oneStop,
+      sameOnly: zedState.sameOnly,
     });
     zedState.results = found.results;
     zedState.total = found.total;
@@ -994,6 +997,10 @@
       zedSyncPills();
       if (zedState.active) zedRunSearch({ fit: true });
     });
+    document.getElementById("zed-filter")?.addEventListener("change", event => {
+      zedState.sameOnly = event.target.value === "same";
+      if (zedState.active) zedRunSearch({ fit: true });
+    });
     document.getElementById("zed-profile-btn")?.addEventListener("click", openZedProfile);
     document.getElementById("zed-apply-btn")?.addEventListener("click", zedApplyAndOpen);
     document.getElementById("zed-alliance-row")?.addEventListener("click", event => {
@@ -1037,7 +1044,7 @@
     });
     const toggleDrawer = () => { if (zedIsMobile()) setZedDrawer(!zedState.drawerExpanded); };
     document.getElementById("zed-panel-header")?.addEventListener("click", event => {
-      if (!event.target.closest("#zed-collapse-btn")) toggleDrawer();
+      if (!event.target.closest("#zed-collapse-btn, #zed-filter")) toggleDrawer();
     });
     document.getElementById("zed-panel-handle")?.addEventListener("click", toggleDrawer);
     window.matchMedia("(max-width: 768px)").addEventListener("change", event => {

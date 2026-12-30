@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-  <script src="airline-data.js?v=20261214-af-status"></script>
+  <script src="airline-data.js?v=20261230-names"></script>
   <script>
     // Supabase 專案連線設定（anon public key，可公開放在前端）
     const SUPABASE_URL = "https://zpdsjrfcpkoogfxkawne.supabase.co";
@@ -1149,6 +1149,7 @@
     }
     body.zed-mode #zed-panel:not([hidden]) { display: flex; }
     .zed-panel-handle { display: none; }
+    .zed-filter { margin-left: auto; min-height: 36px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--sd-divider); background: var(--sd-surface-2); color: var(--sd-text); font: 600 13px var(--font-ui); }
     .zed-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 16px 16px 8px; }
     .zed-panel-title { font-size: 17px; font-weight: 700; }
     .zed-panel-scope { margin-top: 4px; color: var(--sd-text-3); font-size: 12px; line-height: 1.35; }
@@ -1418,6 +1419,10 @@
         <div class="zed-panel-title" data-i18n="zedTitle">ZED 備援地圖</div>
         <div class="zed-panel-scope" id="zed-panel-scope"></div>
       </div>
+      <select class="zed-filter" id="zed-filter" data-i18n-aria="zedFilter" aria-label="篩選航司組合">
+        <option value="all" data-i18n="zedFilterAll">全部</option>
+        <option value="same" data-i18n="zedFilterSame">只看同航空公司</option>
+      </select>
       <button class="pk-panel-close zed-collapse" type="button" id="zed-collapse-btn" data-i18n-aria="zedCollapse" aria-label="收合面板" aria-expanded="true">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 9l4-4 4 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -1767,6 +1772,7 @@ const STRINGS = {
     zedTab: "ZED 航司", zedTabSummary: "勾選可開員工票的航司。沒自訂過時，地圖會搜尋全部航司。",
     zedAllianceAll: "全選", zedAllianceClear: "清空",
     zedSelectedLocal: "已選 {n} 家 · 存於本機", zedApply: "套用並查看地圖",
+    zedFilter: "篩選航司組合", zedFilterAll: "全部", zedFilterSame: "只看同航空公司",
     zedDirect: "直飛", zedOneStopBadge: "1 轉",
     zedDisclaimer: "航線來自已公布的航網資料，當天班表與機位請再以 myIDTravel 確認。",
     zedEmptyPrompt: "輸入出發與目的地，查看可備援的直飛與轉機。",
@@ -1901,6 +1907,7 @@ const STRINGS = {
     zedTab: "ZED Carriers", zedTabSummary: "Pick the carriers you can use for staff travel. Until you customize this list, the map searches every carrier.",
     zedAllianceAll: "All", zedAllianceClear: "Clear",
     zedSelectedLocal: "{n} selected · saved on this device", zedApply: "Apply and view map",
+    zedFilter: "Filter by airline mix", zedFilterAll: "All", zedFilterSame: "Same airline only",
     zedDirect: "Nonstop", zedOneStopBadge: "1 stop",
     zedDisclaimer: "Routes come from published network data. Confirm same-day schedules and loads in myIDTravel.",
     zedEmptyPrompt: "Enter an origin and destination to see nonstop and connecting backup routes.",
@@ -6143,6 +6150,6 @@ window.SKYDEX = {
 };
 
 </script>
-<script src="zed.js?v=20261230-zed4"></script>
+<script src="zed.js?v=20261230-zed5"></script>
 </body>
 </html>

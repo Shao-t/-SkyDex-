@@ -3442,7 +3442,7 @@ function showAirline(id) {
   }
 }
 
-// 切換航司時的螢光彗星：約 3 秒後淡出移除，不常駐；地圖一移動就停止。
+// 切換航司時的螢光彗星：從出發地射向目的地，約 3 秒播一次後移除；地圖一移動就停止。
 let stopNeon = () => {};
 function playNeon(id) {
   stopNeon();
@@ -3465,32 +3465,40 @@ function playNeon(id) {
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
     const gain = 255 / Math.max(...rgb, 1);
     const color = `rgb(${rgb.map(v => Math.round(v * gain * 0.8 + 255 * 0.2)).join(",")})`;
+    const TAIL = 0.25;
     const t0 = performance.now();
     const frame = now => {
-      const sec = (now - t0) / 1000;
-      if (sec >= 3) { stopNeon(); return; }
-      const fade = Math.min(1, (3 - sec) / 0.8);
+      // 彗頭由 0（出發地）飛到 1（目的地），尾巴跟著收進目的地後結束。
+      const p = Math.max(0, now - t0) / 3000 * (1 + TAIL);
+      if (p >= 1 + TAIL) { stopNeon(); return; }
+      const head = Math.min(1, p), tail = Math.max(0, p - TAIL);
       x.clearRect(0, 0, size.x, size.y);
       x.globalCompositeOperation = "lighter";
-      arcs.forEach((arc, n) => {
-        const last = arc.length - 1;
-        const head = Math.round(((n * 0.618 + sec * 0.55) % 1) * last);
-        const tail = Math.max(0, head - Math.ceil(last * 0.25));
-        x.strokeStyle = color;
+      x.strokeStyle = color;
+      arcs.forEach(arc => {
+        const at = t => {
+          const f = t * (arc.length - 1), i = Math.min(Math.floor(f), arc.length - 2), r = f - i;
+          return { x: arc[i].x + (arc[i + 1].x - arc[i].x) * r, y: arc[i].y + (arc[i + 1].y - arc[i].y) * r };
+        };
         [[7, 0.2], [2, 1]].forEach(([width, alpha]) => {
           x.lineWidth = width;
-          for (let i = tail + 1; i <= head; i += 1) {
-            x.globalAlpha = alpha * fade * (i - tail) / (head - tail);
+          let from = at(tail);
+          for (let k = 1; k <= 16; k += 1) {
+            const to = at(tail + (head - tail) * k / 16);
+            x.globalAlpha = alpha * k / 16;
             x.beginPath();
-            x.moveTo(arc[i - 1].x, arc[i - 1].y);
-            x.lineTo(arc[i].x, arc[i].y);
+            x.moveTo(from.x, from.y);
+            x.lineTo(to.x, to.y);
             x.stroke();
+            from = to;
           }
         });
-        x.globalAlpha = 0.9 * fade;
+        if (p > 1) return;
+        const h = at(head);
+        x.globalAlpha = 1;
         x.fillStyle = "#fff";
         x.beginPath();
-        x.arc(arc[head].x, arc[head].y, 1.6, 0, Math.PI * 2);
+        x.arc(h.x, h.y, 2, 0, Math.PI * 2);
         x.fill();
       });
       raf = requestAnimationFrame(frame);

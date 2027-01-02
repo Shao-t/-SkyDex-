@@ -88,7 +88,7 @@
       text-shadow: 0 1px 4px rgba(0, 0, 0, .85);
     }
 
-    .footprint-code::before { display: none; } /* 足跡代碼不要 Leaflet 的白色箭頭 */
+    .leaflet-tooltip::before { display: none; } /* 不要 Leaflet 的白色箭頭 */
 
     /* Route popup (Leaflet popup rendered into a portal layer) */
     #route-popup-layer { position: fixed; inset: 0; z-index: 36; pointer-events: none; }
@@ -326,32 +326,49 @@
 
     /* ── Airport info drawer ───────────────────────────────────── */
     #info-card {
-      position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 20;
-      width: min(560px, calc(100vw - 120px)); max-width: 560px; padding: var(--sd-s2) var(--sd-pad) var(--sd-pad);
-      color: var(--sd-text); background: var(--sd-surface); border: 1px solid var(--sd-divider); border-radius: var(--sd-r-lg); box-shadow: var(--sd-float-shadow);
-      max-height: 70vh; max-height: 70dvh; overflow-y: auto; overscroll-behavior: contain;
+      position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 20;
+      display: flex; flex-direction: column; width: min(560px, calc(100vw - 120px)); padding: 0 24px 16px;
+      color: var(--sd-text); background: var(--sd-surface); border-radius: 24px;
+      box-shadow: 0 0 0 1px var(--sd-divider), var(--sd-float-shadow);
+      max-height: 64vh; max-height: 64dvh; max-height: round(down, 64dvh, 8px); overflow: hidden; touch-action: none;
       opacity: 0; transform: translate(-50%, 16px);
       transition: opacity 200ms ease, transform var(--sd-base) var(--sd-ease);
     }
-    #info-card::before { content: ""; display: block; width: 36px; height: 5px; margin: 0 auto var(--sd-s2); border-radius: 3px; background: var(--sd-text-3); opacity: .6; }
+    #info-card::before { content: ""; flex: 0 0 8px; width: 40px; margin: 8px auto; border-radius: 8px; background: var(--sd-text-3); opacity: .6; }
     #info-card[style*='opacity: 1'], #info-card[style*='opacity:1'] { transform: translate(-50%, 0) !important; }
     .drawer-kicker { display: none; }
-    .card-header { display: flex; align-items: baseline; gap: var(--sd-s1); margin-bottom: var(--sd-s2); }
-    .card-iata { color: var(--sd-text); font-size: 28px; font-weight: 700; letter-spacing: .01em; }
-    .card-city { color: var(--sd-text-2); font-size: 15px; }
+    .card-header { flex: 0 0 auto; padding-right: 32px; }
+    .card-city { display: block; font-size: 40px; line-height: 48px; font-weight: 700; color: #fff; overflow-wrap: anywhere; }
+    .card-city.long { font-size: 32px; line-height: 40px; }
+    .card-meta, .card-sub { display: flex; flex-wrap: wrap; column-gap: 16px; margin-top: 8px; font-size: 13px; line-height: 16px; color: var(--sd-text-2); font-variant-numeric: tabular-nums; }
+    .card-sub:empty { display: none; }
+    .card-iata { font-weight: 600; }
     .info-card-close {
-      position: relative; width: 32px; height: 32px; border: 0; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto;
-      margin-left: auto; align-self: flex-start; color: var(--sd-text-2); background: var(--sd-surface-2); cursor: pointer;
-      transition: transform var(--sd-fast) var(--sd-ease);
+      position: absolute; top: 16px; right: 8px; width: 48px; height: 48px; border: 0; border-radius: 50%; display: grid; place-items: center;
+      color: var(--sd-text-3); background: none; cursor: pointer;
     }
-    .info-card-close::before { content: ""; position: absolute; inset: -6px; }
-    .info-card-close:active { transform: scale(.94); }
-    .card-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sd-s4); }
-    .card-row { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sd-s1); padding: 10px 0; border-top: 1px solid var(--sd-divider); }
-    .card-key { color: var(--sd-text-2); font-size: 14px; line-height: 1.35; flex-shrink: 0; }
-    .card-val { color: var(--sd-text); font-size: 14px; font-weight: 500; text-align: right; line-height: 1.35; }
+    .card-more { display: grid; grid-template-rows: 0fr; min-height: 0; transition: grid-template-rows 300ms var(--sd-ease); }
+    #info-card.expanded .card-more { grid-template-rows: 1fr; }
+    .card-scroll { min-height: 0; overflow: hidden; }
+    #info-card.expanded .card-scroll { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+    .card-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding-top: 16px; }
+    .card-row.wide { grid-column: 1 / -1; }
+    .card-row dt { font-size: 12px; line-height: 16px; color: #7D8695; }
+    .card-row dd { margin: 0; font-size: 14px; line-height: 24px; color: #C9CDD4; overflow-wrap: anywhere; }
+    .card-actions { flex: 0 0 auto; display: flex; gap: 8px; margin-top: 16px; }
+    #card-log-btn { flex: 1; height: 48px; margin: 0; padding: 0 16px; border: 0; border-radius: 16px; background: var(--sd-surface-2); color: #C9CDD4; font-size: 14px; line-height: 24px; font-weight: 500; }
+    #card-log-btn.done { color: var(--sd-success); }
+    .card-toggle { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; border: 0; background: none; color: var(--sd-text-2); font: 500 13px/16px var(--font-ui); cursor: pointer; }
+    .card-toggle svg { transition: transform 300ms var(--sd-ease); }
+    #info-card.expanded .card-toggle svg { transform: rotate(180deg); }
 
-    /* ── Zoom ──────────────────────────────────────────────────── */
+    /* 卡片開啟時其他元素退後，只讓航點名稱最先被看到 */
+    body.card-open .leaflet-tooltip { opacity: .5 !important; }
+    body.card-open .leaflet-overlay-pane { opacity: .75; }
+    body.card-open :is(#airline-chip, #zed-entry-btn, #pk-entry-btn, #lang-toggle-btn, #achievement-gallery-button, #search-inner, #filter-trigger) { opacity: .5; }
+    body.card-open #search-inner:focus-within { opacity: 1; }
+    body.card-open :is(#zed-entry-btn, #pk-entry-btn) { border-color: var(--sd-divider); color: var(--sd-text-2); }
+
     #zoom-ctrl {
       position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); right: 18px; z-index: 20;
       display: flex; flex-direction: column; overflow: hidden;
@@ -410,16 +427,14 @@
       .global-result-item { grid-template-columns: 40px minmax(0, 1fr); }
       .global-result-status { grid-column: 2; justify-self: start; margin-top: -3px; }
       #info-card {
-        left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; max-width: none; z-index: 24;
+        left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; z-index: 24;
         pointer-events: none; transform: translateY(16px);
       }
       #info-card[style*='opacity: 1'], #info-card[style*='opacity:1'] { transform: translateY(0) !important; pointer-events: auto; }
-      .card-rows { grid-template-columns: 1fr; }
-      .card-row { padding: 7px 0; }
-      .card-key, .card-val { font-size: 13px; }
-      #info-card { max-height: 58vh; max-height: 58dvh; }
       #zoom-ctrl { right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 19; }
       .zoom-btn { width: 44px; height: 44px; }
+      body.card-open #zoom-ctrl { bottom: calc(var(--card-h) + 16px + env(safe-area-inset-bottom)); }
+      body.card-expanded #zoom-ctrl { opacity: 0; pointer-events: none; }
       #filter-bar { margin-top: 7px; }
       #filter-backdrop { display: block; }
       #filter-backdrop.open { opacity: 1; pointer-events: auto; }
@@ -443,7 +458,7 @@
       .leaflet-overlay-pane svg path.airport-selected-ring, #airline-picker-panel.open .picker-option,
       .hub-pulse span,
       .fb-overlay.show, .fb-overlay.show .fb-box { animation: none !important; }
-      #filter-panel, #filter-backdrop, #filter-trigger, .filter-chip, #search-input, #info-card, #airline-chip, #airline-picker-panel { transition-duration: 0.01ms !important; }
+      #filter-panel, #filter-backdrop, #filter-trigger, .filter-chip, #search-input, #info-card, .card-more, .card-toggle svg, #airline-chip, #airline-picker-panel { transition-duration: 0.01ms !important; }
     }
 
 
@@ -1357,14 +1372,21 @@
   <div id="info-card">
     <div class="drawer-kicker" data-i18n="selectedAirports">已選航點</div>
     <div class="card-header">
-      <span class="card-iata" id="card-iata"></span>
       <span class="card-city" id="card-city"></span>
-      <button class="info-card-close" type="button" onclick="hideCard()" data-i18n-aria="closeAirportInfo" aria-label="關閉航點資訊">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <div class="card-meta"><span class="card-iata" id="card-iata"></span><span id="card-distance"></span><span id="card-time"></span></div>
+      <div class="card-sub" id="card-sub"></div>
+    </div>
+    <button class="info-card-close" type="button" onclick="hideCard()" data-i18n-aria="closeAirportInfo" aria-label="關閉航點資訊">
+      <svg width="16" height="16" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </button>
+    <div class="card-more" id="card-more"><div class="card-scroll" id="card-scroll"><dl class="card-rows" id="card-rows"></dl></div></div>
+    <div class="card-actions">
+      <button class="route-popup-log-btn" id="card-log-btn" type="button"></button>
+      <button class="card-toggle" id="card-toggle" type="button" aria-expanded="false" aria-controls="card-more" onclick="setCardExpanded(this.getAttribute('aria-expanded') !== 'true')">
+        <span id="card-toggle-label"></span>
+        <svg width="16" height="8" viewBox="0 0 12 8" fill="none" aria-hidden="true"><path d="M1 6l5-5 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </div>
-    <div class="card-rows" id="card-rows"></div>
-    <button class="route-popup-log-btn" id="card-log-btn" style="margin-top:12px"></button>
   </div>
 
 
@@ -1715,7 +1737,7 @@ const STRINGS = {
     filterSummaryAria: "航線篩選摘要",
     destinationsUnit: "目的地",
     closeFilter: "關閉篩選",
-    closeAirportInfo: "關閉航點資訊",
+    closeAirportInfo: "關閉航點資訊", cardAirline: "航空公司", cardMore: "更多資訊", cardLess: "收合", cardLog: "✓ 加入飛行紀錄",
     closeAddFlight: "關閉新增飛行紀錄",
     closeEditTrip: "關閉編輯行程",
     swapAria: "對調出發與抵達",
@@ -1851,7 +1873,7 @@ const STRINGS = {
     filterSummaryAria: "Route filter summary",
     destinationsUnit: " destinations",
     closeFilter: "Close filters",
-    closeAirportInfo: "Close airport info",
+    closeAirportInfo: "Close airport info", cardAirline: "Airline", cardMore: "More", cardLess: "Less", cardLog: "✓ Log flight",
     closeAddFlight: "Close add flight",
     closeEditTrip: "Close edit trip",
     swapAria: "Swap origin and destination",
@@ -2208,7 +2230,7 @@ function selectAirport(d, id) {
   selectedAirportKey = key;
   selectedAirportRing = L.circleMarker(mapRouteCoord(d, id), {
     radius: markerRadius + (isTouchDevice ? 6 : 5),
-    color: meta.color || "#1d1d1f",
+    color: isTouchDevice ? "#F6C84A" : meta.color || "#1d1d1f",
     fill: false,
     weight: isTouchDevice ? 2.4 : 2,
     opacity: 0.86,
@@ -2484,28 +2506,81 @@ function handleMarkerClick(d, id) {
 function renderInfoCard(d, id) {
   const meta = AIRLINE_META_INFO[id] || {};
   const card = document.getElementById("info-card");
+  const name = cityName(d.iata, d.city);
+  const cityEl = document.getElementById("card-city");
+  cityEl.textContent = name;
+  cityEl.classList.toggle("long", name.length > (LANG === "en" ? 12 : 6));
   document.getElementById("card-iata").textContent = d.iata;
-  document.getElementById("card-city").textContent = cityName(d.iata, d.city);
 
-  const rows = routeRows(d, id);
-  const rowsEl = document.getElementById("card-rows");
-  rowsEl.innerHTML = rows.map(([k, v]) =>
-    `<div class="card-row"><span class="card-key">${k}</span><span class="card-val">${v}</span></div>`
-  ).join("");
+  const patterns = routeServicePatterns(d);
+  const isMixed = patterns.length > 1;
+  const metrics = routePatternMetrics(d, id, patterns[0]);
+  document.getElementById("card-distance").textContent = `${t("distFrom")} ${d.origin || meta.hub || "TPE"} ${metrics.distanceKm.toLocaleString()} km`;
+  document.getElementById("card-time").textContent = formatFlightMinutes(metrics.totalMinutes);
+
+  // 停飛／季節／未開航、經停、航班號：收合時也要看得到
+  const status = displayStatus(d.status, d.effectiveDate);
+  const statusText = status === "SUSPENDED" ? t("suspendedStatus")
+    : status === "SEASONAL" ? t("seasonalStatus")
+    : status === "SCHEDULED" ? `${t("scheduledStatus")} ${d.effectiveDate || ""}` : "";
+  const stops = patterns[0].stops || [];
+  const via = isMixed ? t("mixedType") : stops.length ? `${t("viaPrefix")} ${stops.map(airportRouteLabel).join(listSep())}` : "";
+  const flights = isMixed ? "" : (patterns[0].flightNumbers || []).join(listSep());
+  document.getElementById("card-sub").innerHTML = [statusText, via, flights].filter(Boolean).map(x => `<span>${x}</span>`).join("");
+
+  const inHeader = [t("estFlightTime"), t("statusLabel"), isMixed ? t("routeType") : t("flightNo")];
+  const order = [t("airportFullName"), t("cardAirline"), t("alliance"), t("country"), t("region"), t("coordinates")];
+  const wide = [t("airportFullName"), t("coordinates"), t("itinerary")];
+  const rank = k => (order.indexOf(k) + 1) || order.length + 1;
+  document.getElementById("card-rows").innerHTML = routeRows(d, id)
+    .concat([[t("cardAirline"), airlineCommercialName(id)]])
+    .filter(([k, v]) => v !== "NIL" && !inHeader.includes(k) && !k.startsWith(`${t("distFrom")} `))
+    .sort((a, b) => rank(a[0]) - rank(b[0]))
+    .map(([k, v]) => `<div class="card-row${wide.includes(k) || String(v).length > 20 ? " wide" : ""}"><dt>${k}</dt><dd>${v}</dd></div>`)
+    .join("");
 
   const primaryFlightNo = (routeServicePatterns(d)[0]?.flightNumbers || [])[0] || "";
   const logBtn = document.getElementById("card-log-btn");
   logBtn.classList.remove("done");
   logBtn.disabled = false;
-  logBtn.textContent = t("logFlightBtn");
+  logBtn.textContent = t("cardLog");
   logBtn.onclick = () => logFlightFromPopup(d.origin || "TPE", d.iata, id, primaryFlightNo, logBtn);
 
+  setCardExpanded(false);
+  // 收合高度＝總高扣掉展開區（展開區可能還在收合動畫中）
+  document.body.style.setProperty("--card-h", `${card.offsetHeight - document.getElementById("card-more").offsetHeight}px`);
+  document.body.classList.add("card-open");
   card.style.opacity = "1";
   card.style.transform = window.matchMedia("(max-width: 860px), (pointer: coarse)").matches
     ? "translateY(0) scale(1)"
     : "translate(-50%, 0) scale(1)";
 }
+function setCardExpanded(open) {
+  document.getElementById("info-card").classList.toggle("expanded", open);
+  document.body.classList.toggle("card-expanded", open);
+  document.getElementById("card-more").inert = !open;
+  document.getElementById("card-toggle").setAttribute("aria-expanded", String(open));
+  document.getElementById("card-toggle-label").textContent = t(open ? "cardLess" : "cardMore");
+  if (!open) document.getElementById("card-scroll").scrollTop = 0;
+}
+// 上滑展開、下滑收合（清單捲到頂時才收合）
+(() => {
+  const card = document.getElementById("info-card");
+  let startY = null, startTop = 0;
+  card.addEventListener("touchstart", e => {
+    startY = e.touches[0].clientY;
+    startTop = document.getElementById("card-scroll").scrollTop;
+  }, { passive: true });
+  card.addEventListener("touchend", e => {
+    if (startY === null) return;
+    const dy = e.changedTouches[0].clientY - startY;
+    startY = null;
+    if (dy < -40) setCardExpanded(true);
+    else if (dy > 40 && startTop <= 0) setCardExpanded(false);
+  }, { passive: true });
+})();
 function hideInfoCard() {
+  document.body.classList.remove("card-open", "card-expanded");
   const card = document.getElementById("info-card");
   card.style.opacity = "0";
   card.style.transform = window.matchMedia("(max-width: 860px), (pointer: coarse)").matches

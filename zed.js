@@ -871,6 +871,8 @@
     clearSelectedAirport();
     closeFilterPanel();
     closeAirlinePicker();
+    if (typeof stopNeon === "function") stopNeon();
+    if (typeof clearMyFlights === "function") clearMyFlights();
     zedState.active = true;
     if (options.from != null) zedState.fromToken = String(options.from).toUpperCase();
     if (options.to != null) zedState.toToken = String(options.to).toUpperCase();

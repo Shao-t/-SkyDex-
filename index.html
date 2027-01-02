@@ -88,6 +88,8 @@
       text-shadow: 0 1px 4px rgba(0, 0, 0, .85);
     }
 
+    .footprint-code::before { display: none; } /* 足跡代碼不要 Leaflet 的白色箭頭 */
+
     /* Route popup (Leaflet popup rendered into a portal layer) */
     #route-popup-layer { position: fixed; inset: 0; z-index: 36; pointer-events: none; }
     #route-popup-layer .route-popup-portal { position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; }
@@ -247,12 +249,15 @@
 
     /* ── Route filters ─────────────────────────────────────────── */
     #filter-bar { display: flex; align-items: center; justify-content: center; gap: var(--sd-s1); margin-top: var(--sd-s1); pointer-events: auto; }
-    #filter-trigger {
+    #filter-trigger, #footprint-hide {
       display: inline-flex; align-items: center; gap: var(--sd-s1); height: 36px; padding: 0 var(--sd-s2);
       border: 1px solid var(--sd-divider); border-radius: var(--sd-r-sm); background: var(--sd-surface); color: var(--sd-text);
       font-size: 14px; font-weight: 600; cursor: pointer;
       transition: filter var(--sd-fast) ease, transform var(--sd-fast) var(--sd-ease), border-color var(--sd-fast) ease;
     }
+    #footprint-hide { display: none; border-color: var(--sd-accent); color: var(--sd-accent); }
+    body.footprint-mode #footprint-hide { display: inline-flex; }
+    body.footprint-mode #filter-trigger { display: none; }
     #filter-trigger:active { transform: scale(.97); }
     @media (hover: hover) { #filter-trigger:hover { filter: brightness(1.15); } }
     #filter-trigger.is-active { border-color: var(--filter-accent, var(--sd-text-3)); }
@@ -584,6 +589,7 @@
     }
     .gallery-tab-panel.active { display: flex; flex-direction: column; animation: sd-fade 200ms ease-out; }
     #gallery-tab-flight {
+      margin-bottom: calc(76px + env(safe-area-inset-bottom)); /* 留給「＋」鈕與合併列，不蓋住內容 */
       overflow-y: auto;
       overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
     }
@@ -630,7 +636,7 @@
     .achievement-gallery-date:empty { display: none; }
 
     /* ── Flight log tab ────────────────────────────────────────── */
-    .flight-log-scroll { padding: var(--sd-s2) var(--sd-pad) calc(96px + env(safe-area-inset-bottom)); }
+    .flight-log-scroll { padding: var(--sd-s2) var(--sd-pad); }
     .flight-log-toolbar { display: flex; align-items: center; gap: var(--sd-s1); margin-bottom: var(--sd-s4); }
     .flight-log-year-filter {
       display: flex; gap: 4px; flex: 1 1 auto; min-width: 0;
@@ -639,6 +645,10 @@
       mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
     }
     .flight-log-year-filter::-webkit-scrollbar { display: none; }
+    @media (max-width: 480px) {
+      .flight-log-toolbar { flex-wrap: wrap; justify-content: flex-end; }
+      .flight-log-year-filter { flex-basis: 100%; }
+    }
     .flight-log-year-chip {
       flex: 0 0 auto; min-height: 36px; padding: 0 var(--sd-s2); border: 0; border-radius: var(--sd-r-sm);
       background: transparent; color: var(--sd-text-2);
@@ -1068,8 +1078,9 @@
     @media (max-width: 768px) {
       body.pk-mode #pk-chrome { top: calc(8px + env(safe-area-inset-top)); gap: 6px; align-items: stretch; }
       #pk-chrome .pk-bar { width: 100%; height: 44px; padding: 0 3px; gap: 2px; justify-content: space-between; overflow: visible; }
-      /* 右側讓出三顆按鈕（3×44 + 3×6） */
-      #pk-chrome #pk-pair-bar { width: auto; margin-right: 150px; }
+      /* 右側讓出四顆按鈕（4×44 + 4×6） */
+      #pk-chrome #pk-pair-bar { width: auto; margin-right: 200px; }
+      @media (max-width: 374px) { #pk-chrome .pk-vs { display: none; } }
       #pk-chrome .pk-airline-chip, #pk-chrome .pk-icon-btn, #pk-chrome .pk-chip { position: relative; min-height: 36px; height: 36px; }
       #pk-chrome .pk-airline-chip::before, #pk-chrome .pk-icon-btn::before, #pk-chrome .pk-chip::before { content: ""; position: absolute; inset: -4px 0; }
       #pk-chrome .pk-airline-chip { max-width: none; flex: 0 0 auto; overflow: visible; padding: 0 8px; gap: 5px; }
@@ -1316,6 +1327,7 @@
         <span data-i18n="filterBtn">篩選</span>
         <span id="filter-count-badge" hidden>0</span>
       </button>
+      <button id="footprint-hide" type="button" onclick="hideMyFlightsFromMap()" data-i18n="hideMyFlights">隱藏我的足跡</button>
     </div>
   </div>
 
@@ -1758,6 +1770,7 @@ const STRINGS = {
     achProgRegions: "{c}/{t} 航點 · {cc}/{ct} 地區",
     achProgAirlines: "{c}/{t} 家航司",
     achProgAirports: "{c}/{t} 個航點",
+    achKickerUnlocked: "成就解鎖", achKickerProgress: "挑戰進度",
     achDetailUnlocked: "達成條件，成功解鎖「{title}」徽章！",
     achDetailNea: "已探索 {c}/{t} 個東北亞航點，涵蓋 {cc}/{ct} 個國家。",
     achDetailAsia: "已探索 {c}/{t} 個亞洲航點，涵蓋 {cc}/{ct} 個國家或地區。",
@@ -1893,6 +1906,7 @@ const STRINGS = {
     achProgRegions: "{c}/{t} airports · {cc}/{ct} regions",
     achProgAirlines: "{c}/{t} airlines",
     achProgAirports: "{c}/{t} airports",
+    achKickerUnlocked: "Achievement unlocked", achKickerProgress: "Challenge progress",
     achDetailUnlocked: "Unlocked the \"{title}\" badge!",
     achDetailNea: "Explored {c}/{t} Northeast Asia airports across {cc}/{ct} countries.",
     achDetailAsia: "Explored {c}/{t} Asian airports across {cc}/{ct} countries or regions.",
@@ -3017,6 +3031,9 @@ window.addEventListener("keydown", e => { if (e.key === "Escape") { closeFilterP
 
 // ── MAP INIT ──────────────────────────────────────────────────────────────────
 let activeAirline = initialAirline, activeLine = null;
+let myFlightsLayer = null;
+let myFlightsVisible = false;
+let stopNeon = () => {};
 let mapWasDragged = false;
 const layers = Object.fromEntries(AIRLINE_IDS.map(id => [id, {}]));
 const hubMarkers = {};
@@ -3271,6 +3288,7 @@ const MAX_ENTER_ANIMATIONS = 60;
 function showAirline(id) {
   if (typeof pkState !== "undefined" && pkState.active) return;
   if (window.zedState && zedState.active) return;
+  clearMyFlights();
   const al = getFilteredRoutes(id);
   const meta = AIRLINE_META_INFO[id] || {};
   const otherIDs = AIRLINE_IDS.filter(x => x !== id);
@@ -3443,7 +3461,6 @@ function showAirline(id) {
 }
 
 // 切換航司時的螢光彗星：從出發地射向目的地，約 3 秒播一次後移除；地圖一移動就停止。
-let stopNeon = () => {};
 function playNeon(id) {
   stopNeon();
   if (prefersReducedMotion) return;
@@ -3541,7 +3558,7 @@ function switchAirline(id) {
     exitPkMode({ restore: sameAirline });
     if (sameAirline) return;
   }
-  if (id === activeAirline) return;
+  if (id === activeAirline && !myFlightsVisible) return;
   closeRoutePopup();
   hideInfoCard();
   clearSelectedAirport();
@@ -3842,7 +3859,7 @@ function achievementDescription(definition) {
 }
 
 function achievementGalleryProgressText(definition, progress) {
-  const v = { c: progress.count, t: progress.target, cc: progress.countryCount, ct: progress.countryTarget };
+  const v = { c: Math.min(progress.count, progress.target), t: progress.target, cc: Math.min(progress.countryCount, progress.countryTarget), ct: progress.countryTarget };
   if (definition.type === "regionGroupAirports") return fmt("achProgCountries", v);
   if (definition.type === "asiaExplorer") return fmt("achProgRegions", v);
   if (definition.type === "airlines") return fmt("achProgAirlines", v);
@@ -4127,7 +4144,7 @@ function achievementProgress(definition, state) {
 
 function achievementDetail(definition, progress, justUnlocked) {
   if (justUnlocked) return fmt("achDetailUnlocked", { title: achTitle(definition) });
-  const v = { c: progress.count, t: progress.target, cc: progress.countryCount, ct: progress.countryTarget };
+  const v = { c: Math.min(progress.count, progress.target), t: progress.target, cc: Math.min(progress.countryCount, progress.countryTarget), ct: progress.countryTarget };
   if (definition.type === "regionGroupAirports") return fmt("achDetailNea", v);
   if (definition.type === "asiaExplorer") return fmt("achDetailAsia", v);
   return fmt(definition.type === "airlines" ? "achDetailAirlines" : "achDetailAirports", v);
@@ -4179,7 +4196,7 @@ function showNextAchievementToast() {
   achievementToastVisible = true;
   setAchievementBadge(definition);
   document.getElementById("achievement-count").textContent = `${Math.min(progress.count, progress.target)}/${progress.target}`;
-  document.getElementById("achievement-kicker").textContent = justUnlocked ? "Achievement unlocked" : "Challenge progress";
+  document.getElementById("achievement-kicker").textContent = t(justUnlocked ? "achKickerUnlocked" : "achKickerProgress");
   document.getElementById("achievement-title").textContent = achTitle(definition);
   document.getElementById("achievement-detail").textContent = achievementDetail(definition, progress, justUnlocked);
   toast.classList.toggle("unlocked", justUnlocked);
@@ -4982,8 +4999,36 @@ async function deleteFlightLog(id) {
 }
 
 // ── 我的飛行足跡：把飛行紀錄疊加畫在主地圖上 ──────────────────────────
-let myFlightsLayer = null;
-let myFlightsVisible = false;
+// 離開足跡模式。showAirline / 進 ZED / 進 PK 都會呼叫，避免兩層航線疊在一起。
+function clearMyFlights() {
+  if (!myFlightsVisible) return;
+  map.off('zoomend', declutterFootprintLabels);
+  if (myFlightsLayer) map.removeLayer(myFlightsLayer);
+  myFlightsLayer = null;
+  myFlightsVisible = false;
+  map.setMinZoom(2);
+  document.body.classList.remove('footprint-mode');
+  resetMyFlightsMapButton();
+}
+
+// 主畫面的「隱藏我的足跡」鈕。
+function hideMyFlightsFromMap() {
+  showAirline(activeAirline);
+  updateUI();
+}
+
+// 機場代碼靠太近時只留造訪較多的那個，縮放後重算。
+function declutterFootprintLabels() {
+  const placed = [];
+  myFlightsLayer?.eachLayer(layer => {
+    const tip = layer.getTooltip?.();
+    if (!tip?.options.permanent) return;
+    const p = map.latLngToContainerPoint(layer.getLatLng());
+    const hit = placed.some(q => Math.abs(p.x - q.x) < 34 && Math.abs(p.y - q.y) < 16);
+    if (!hit) placed.push(p);
+    tip.setOpacity(hit ? 0 : 1);
+  });
+}
 
 function resetMyFlightsMapButton() {
   const btn = document.getElementById('flight-log-map-toggle');
@@ -5004,13 +5049,12 @@ function buildMyFlightsLayer(rows) {
   });
 
   const layerItems = [];
-  const visitedAirports = new Set();
+  const visitedAirports = new Map(); // IATA → 造訪次數
   segments.forEach(seg => {
     const depAirport = window.AIRPORT_MASTER?.[seg.dep];
     const arrAirport = window.AIRPORT_MASTER?.[seg.arr];
     if (!depAirport?.coords || !arrAirport?.coords) return;
-    visitedAirports.add(seg.dep);
-    visitedAirports.add(seg.arr);
+    [seg.dep, seg.arr].forEach(iata => visitedAirports.set(iata, (visitedAirports.get(iata) || 0) + seg.count));
     const s = mapCoord(depAirport.coords, seg.dep);
     // 跟航線圖用同一套邏輯：終點要挑「離起點最近的世界副本」，
     // 否則像 PHL/JFK 飛歐洲這種起點已平移過的航段，一樣會被畫成繞遠路的錯誤弧線。
@@ -5030,18 +5074,18 @@ function buildMyFlightsLayer(rows) {
       .on('click', () => openFlightLogPanelForRoute(seg.dep, seg.arr)));
   });
 
-  visitedAirports.forEach(iata => {
+  [...visitedAirports].sort((a, b) => b[1] - a[1]).forEach(([iata]) => {
     const airport = window.AIRPORT_MASTER?.[iata];
     if (!airport?.coords) return;
     const c = mapCoord(airport.coords, iata);
     layerItems.push(L.circleMarker(c, {
       radius: 4.5,
-      color: '#1a1206',
+      color: '#0B0F14',
       weight: 1.5,
-      fillColor: '#1a1206',
-      fillOpacity: 0.9,
+      fillColor: '#F6C84A',
+      fillOpacity: 1,
       interactive: false,
-    }));
+    }).bindTooltip(escHtml(iata), { permanent: true, direction: 'top', offset: [0, -4], className: 'footprint-code' }));
   });
 
   return { layerItems, bounds: layerItems.length ? L.featureGroup(layerItems).getBounds() : null };
@@ -5053,9 +5097,7 @@ async function toggleMyFlightsOnMap() {
   const label = document.getElementById('flight-log-map-toggle-label');
 
   if (myFlightsVisible) {
-    if (myFlightsLayer) { map.removeLayer(myFlightsLayer); myFlightsLayer = null; }
-    myFlightsVisible = false;
-    resetMyFlightsMapButton();
+    clearMyFlights();
     if (typeof pkState !== "undefined" && pkState.active) renderPkMap({ fit: false });
     else showAirline(activeAirline);
     return;
@@ -5078,14 +5120,25 @@ async function toggleMyFlightsOnMap() {
     window.setTimeout(resetMyFlightsMapButton, 1800);
     return;
   }
-  if (typeof pkState !== "undefined" && pkState.active) pkClearMap();
+  if (window.zedState && zedState.active) exitZedMode({ restore: false });
+  if (typeof pkState !== "undefined" && pkState.active) exitPkMode({ restore: false });
+  stopNeon();
+  closeRoutePopup();
+  hideInfoCard();
+  clearSelectedAirport();
+  closeFilterPanel();
+  closeAirlinePicker();
   hideActiveAirlineLayers();
   myFlightsLayer = L.layerGroup(layerItems).addTo(map);
   myFlightsVisible = true;
+  document.body.classList.add('footprint-mode');
   btn?.classList.add('active');
   if (label) { label.textContent = t('hideMyFlights'); }
   closeAchievementGallery();
-  if (bounds) map.fitBounds(bounds, { padding: [40, 40] });
+  map.setMinZoom(1); // 橫跨歐美的航跡在手機上需要多縮一級
+  if (bounds) map.fitBounds(bounds, { paddingTopLeft: [24, 130], paddingBottomRight: [24, 40], animate: false });
+  map.on('zoomend', declutterFootprintLabels);
+  declutterFootprintLabels();
 }
 
 let editingFlightLogId = null; // 若非 null，表單為「編輯模式」；若該筆有配對紀錄，會一起編輯兩邊
@@ -5541,12 +5594,7 @@ async function authLogout() {
   try { localStorage.removeItem(ACHIEVEMENT_STORAGE_KEY); } catch (e) { /* 儲存被封鎖時略過 */ }
   flightLogsCache = [];
   flightLogYearFilter = 'all';
-  if (myFlightsVisible && myFlightsLayer) {
-    map.removeLayer(myFlightsLayer);
-    myFlightsLayer = null;
-    myFlightsVisible = false;
-  }
-  resetMyFlightsMapButton();
+  if (myFlightsVisible) hideMyFlightsFromMap();
   refreshAchievementGalleryButton();
   if (document.getElementById('achievement-gallery-overlay')?.classList.contains('show')) {
     if (document.getElementById('gallery-tab-btn-flight')?.classList.contains('active')) {
@@ -6157,6 +6205,8 @@ function enterPkMode(a, b) {
   clearSelectedAirport();
   closeFilterPanel();
   closeAirlinePicker();
+  stopNeon();
+  clearMyFlights();
   pkState.active = true;
   pkState.a = a;
   pkState.b = b;
@@ -6234,6 +6284,6 @@ window.SKYDEX = {
 };
 
 </script>
-<script src="zed.js?v=20261230-zed5"></script>
+<script src="zed.js?v=20270102-zed6"></script>
 </body>
 </html>

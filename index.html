@@ -2463,6 +2463,7 @@ function showOriginPicker(candidates, id) {
   const viewCoord = mapRouteCoord(candidates[0], id);
   activeRoutePopup = openRouteOverlayPopup(originPickerHtml(candidates), viewCoord);
   activeRoutePopup._pickerAirlineId = id;
+  panPopupBelowChrome();
 }
 function pickOrigin(idx) {
   const d = originPickerCandidates[idx];
@@ -2566,6 +2567,17 @@ function positionRoutePopup() {
 }
 const popupResizeObserver = "ResizeObserver" in window ? new ResizeObserver(invalidatePopupMetrics) : null;
 window.addEventListener("resize", invalidatePopupMetrics);
+// 桌機彈窗開在錨點上方；放不下時把地圖往下挪，避免蓋住頂部搜尋框與按鈕。
+function panPopupBelowChrome() {
+  if (isTouchDevice || !activeRoutePopup?.element) return;
+  const safeTop = document.getElementById("filter-bar").getBoundingClientRect().bottom + 8;
+  const mapTop = map.getContainer().getBoundingClientRect().top;
+  const anchorY = mapTop + map.latLngToContainerPoint(activeRoutePopup.latlng).y;
+  const need = safeTop - (anchorY - activeRoutePopup.element.offsetHeight - 14);
+  const shift = Math.round(Math.min(need, window.innerHeight - 8 - anchorY));
+  // 不做動畫：必須在量航線長度畫線前就定位好，否則線會畫不到終點。
+  if (shift > 0) map.panBy([0, -shift], { animate: false });
+}
 function openRouteOverlayPopup(html, latlng) {
   const layer = document.getElementById("route-popup-layer");
   if (!layer) return null;
@@ -2658,10 +2670,11 @@ function openRoutePopup(d, id, showPopup = true) {
   });
 
   activeLine = L.layerGroup(routeLayers).addTo(map);
-  animateRouteDraw(routeLines[0], d, id);
   if (showPopup) {
     activeRoutePopup = openRouteOverlayPopup(routePopupHtml(d, id), viewCoord);
+    panPopupBelowChrome();
   }
+  animateRouteDraw(routeLines[0], d, id);
 }
 
 // ── DATA ──────────────────────────────────────────────────────────────────────
